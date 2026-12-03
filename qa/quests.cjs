@@ -7,7 +7,7 @@ const { sleep, launch, check, results, shot } = require('./lib.cjs');
   await ev(() => localStorage.setItem('weather-thieves-progress-v1', JSON.stringify({ chapter: 1, unlocked: 4, done: [], memories: [], flags: { openingSeen: true } })));
   await page.reload(); await page.waitForFunction(() => window.__game && __game.state === 'title', null, { timeout: 120000 }); await page.click('#begin'); await sleep(500); await flush();
   const goCh = async (n) => { if (n > 1) { await ev((n) => __game.loadChapter(n), n); await page.waitForFunction((n) => __game.chapterNo === n && __game.state !== 'loading' && !document.getElementById('chapterCard').classList.contains('show'), n, { timeout: 90000 }); await sleep(600); await flush(); } };
-  const near = (who) => ev((who) => { const g = __game, o = who === 'fen' ? g.companion : g.world.npcs.find((n) => n.id === who); o.route = null; o.speed = 0; const x = o.pos.x + 1.6, z = o.pos.z + 1.2; g.player.pos.set(x, g.terrain.topAt(x, z) + 0.05, z); g.player.vel.set(0, 0, 0); g.sim(0.3); }, who);
+  const near = (who) => ev((who) => { const g = __game, o = who === 'fen' ? g.companion : g.world.npcs.find((n) => n.id === who); if (who === 'fen') { const fx = -6, fz = 12; o.pos.set(fx, g.terrain.topAt(fx, fz), fz); } const x = o.pos.x + 1.6, z = o.pos.z + 1.2; g.player.pos.set(x, g.terrain.topAt(x, z) + 0.05, z); g.player.vel.set(0, 0, 0); g.sim(0.3); }, who);
   const talk = async (who) => { await near(who); await page.keyboard.press('KeyF'); await sleep(300); await flush(); await sleep(200); };
   const st = (id) => ev((id) => (__game.quests.data[id] || null), id);
   const solve = async (id) => { const info = await ev((id) => { const g = __game; return g.quests.targets.filter((t) => t.q.id === id).map((t) => ({ p: t.pos.toArray(), k: t.kind })); }, id);
@@ -51,10 +51,10 @@ const { sleep, launch, check, results, shot } = require('./lib.cjs');
   await page.tap('#bTalk'); await sleep(400); for (let i = 0; i < 20 && (await page.evaluate(() => __game.ui.dlg.active)); i++) { await page.tap('#dlg'); await sleep(140); }
   check('phone: Talk button next to Fen starts his quest', (await page.evaluate(() => __game.quests.data['fen-boxes'])) === 'active');
   await page.evaluate(() => __game.loadChapter(2)); await page.waitForFunction(() => __game.chapterNo === 2 && __game.state !== 'loading' && !document.getElementById('chapterCard').classList.contains('show'), null, { timeout: 90000 }); await sleep(500); for (let i = 0; i < 60 && (await page.evaluate(() => __game.ui.dlg.active)); i++) { await page.tap('#dlg'); await sleep(120); }
-  await page.evaluate(() => { const g = __game, o = g.world.npcs.find((n) => n.id === 'granny'); o.route = null; o.speed = 0; g.player.pos.set(o.pos.x + 1.5, g.terrain.topAt(o.pos.x + 1.5, o.pos.z) + 0.05, o.pos.z); g.sim(0.3); });
+  await page.evaluate(() => { const g = __game, o = g.world.npcs.find((n) => n.id === 'granny'); g.player.pos.set(o.pos.x + 1.5, g.terrain.topAt(o.pos.x + 1.5, o.pos.z) + 0.05, o.pos.z); g.sim(0.3); });
   await page.tap('#bTalk'); await sleep(400); for (let i = 0; i < 20 && (await page.evaluate(() => __game.ui.dlg.active)); i++) { await page.tap('#dlg'); await sleep(140); }
   check('phone: Talk button with Granny starts the pie quest', (await page.evaluate(() => __game.quests.data['granny-pie'])) === 'active');
   await shot(page, 'qa/shots/quest-phone.png');
   check('no console errors (phone)', logs.length === 0, logs.slice(0, 3).join(' | '));
   const bad = results.filter((x) => !x.ok); console.log(bad.length ? 'RESULT: ' + bad.length + ' FAILED' : 'RESULT: ALL ' + results.length + ' CHECKS PASSED'); await browser.close(); process.exit(bad.length ? 1 : 0);
-})().catch((e) => { console.error('TEST CRASH', e); process.exit(2); });
+})().catch((e) => { console.error("TEST CRASH", e.stack || e); process.exit(2); });

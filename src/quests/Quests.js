@@ -108,6 +108,7 @@ export class Quests {
     for (const p of got) { const t = new QTarget(g, q, p); t.onDone = () => this.track(); this.targets.push(t); }
   }
   left(q) { return this.targets.filter((t) => t.q === q && !t.done).length; }
+  available(who) { return !!this.forChapter(this.game.chapterNo).find((q) => q.giver === who && this.state(q.id) !== 'done'); }
   /** talk to an NPC / Fen: returns true if a quest conversation happened */
   talk(who) {
     const g = this.game, q = this.forChapter(g.chapterNo).find((q) => q.giver === who && this.state(q.id) !== 'done'); if (!q) return false; const st = this.state(q.id);
