@@ -46,7 +46,7 @@ export class Hub {
   key(e) {
     if (!this.open || this.game.stickers?.isOpen) return; const c = e.code;
     if (c === 'Escape' || c === 'KeyP' || (c === 'KeyF' && !e.repeat)) { e.preventDefault(); e.stopImmediatePropagation(); this.close(); return; }
-    if (c.startsWith('Arrow')) { e.preventDefault(); e.stopImmediatePropagation(); const bs = [...this.el.querySelectorAll('.bnBuy, #bnClose')], i = bs.indexOf(document.activeElement); const step = c === 'ArrowDown' || c === 'ArrowRight' ? 1 : -1; const n = bs[(i < 0 ? 0 : i + step + bs.length) % bs.length]; n?.focus(); return; }
+    if (c.startsWith('Arrow')) { e.preventDefault(); e.stopImmediatePropagation(); const bs = [...this.el.querySelectorAll('.bnBuy:not([disabled])'), this.el.querySelector('#bnClose')], i = bs.indexOf(document.activeElement); const step = c === 'ArrowDown' || c === 'ArrowRight' ? 1 : -1; const n = bs[(i < 0 ? 0 : i + step + bs.length) % bs.length]; n?.focus(); return; }
     if (c === 'Enter' || c === 'Space') { const a = document.activeElement; e.stopImmediatePropagation(); if (a && this.el.contains(a) && a.tagName === 'BUTTON') { e.preventDefault(); a.click(); } return; }
     e.stopImmediatePropagation(); // nothing else (movement, tools, pause) while the bench is open
   }

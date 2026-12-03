@@ -22,7 +22,7 @@ export const QUESTS = [
   { id: 'tock-gears', ch: 2, giver: 'tock', title: 'Tock’s Rusty Bells', kind: 'rain', n: 2, art: 'bell',
     intro: [{ who: 'tock', text: 'Tick. Tock. My two little bells have gone dusty and dull. Tick.' }, { who: 'tock', text: 'A good rinse of rain on each and they will ring true again. Tock.' }],
     wait: '{left} bell(s) still dusty. Tick-tock.', done: [{ who: 'tock', text: 'Ding! Dong! Correct to the second. Thank you, rain-girl.' }] },
-  { id: 'twins-snowman', ch: 3, giver: 'bramble', title: 'The Twins’ Snowman', kind: 'snow', n: 2, art: 'mound',
+  { id: 'twins-snowman', ch: 3, giver: 'bramble', alt: ['burr'], title: 'The Twins’ Snowman', kind: 'snow', n: 2, art: 'mound',
     intro: [{ who: 'bramble', text: 'We want to build the BIGGEST snowman ever!' }, { who: 'burr', text: 'But there’s no snow on our two building spots. Can your cloud snow on them?' }],
     wait: 'Still need snow on {left} spot(s)! Carry a cloud and hold Frost!', done: [{ who: 'bramble', text: 'IT’S HUGE!' }, { who: 'burr', text: 'We’re naming him Sir Chilly Wobbles the Third.' }] },
   { id: 'flicker-samples', ch: 3, giver: 'flicker', title: 'Flicker’s Ice Samples', kind: 'frost', n: 3, art: 'vial',
@@ -108,10 +108,10 @@ export class Quests {
     for (const p of got) { const t = new QTarget(g, q, p); t.onDone = () => this.track(); this.targets.push(t); }
   }
   left(q) { return this.targets.filter((t) => t.q === q && !t.done).length; }
-  available(who) { return !!this.forChapter(this.game.chapterNo).find((q) => q.giver === who && this.state(q.id) !== 'done'); }
+  available(who) { return !!this.forChapter(this.game.chapterNo).find((q) => (q.giver === who || q.alt?.includes(who)) && this.state(q.id) !== 'done'); }
   /** talk to an NPC / Fen: returns true if a quest conversation happened */
   talk(who) {
-    const g = this.game, q = this.forChapter(g.chapterNo).find((q) => q.giver === who && this.state(q.id) !== 'done'); if (!q) return false; const st = this.state(q.id);
+    const g = this.game, q = this.forChapter(g.chapterNo).find((q) => (q.giver === who || q.alt?.includes(who)) && this.state(q.id) !== 'done'); if (!q) return false; const st = this.state(q.id);
     if (!st) { g.dialogue(q.intro, { shot: true, onEnd: () => { this.data[q.id] = 'active'; Progress.save(); this.spawn(q); this.track(); g.ui.toast(`New side quest: ${q.title} — use ${W[q.kind]}.`, 6000); g.audio.sfx('tool'); } }); return true; }
     const left = this.left(q); if (left > 0) { g.dialogue([{ who: q.giver, text: q.wait.replace('{left}', left) + ` (${W[q.kind]})` }], { shot: false }); return true; }
     g.dialogue(q.done, { shot: true, onEnd: () => this.complete(q) }); return true;

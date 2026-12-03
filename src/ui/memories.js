@@ -20,6 +20,14 @@ export const MEMORY_DB = {
   c4c: { title: 'Last Page', text: 'Fen’s forecast notebook, last page: “Tomorrow — together?”', art: ['sun', '#f8e8c0', '#98a8c8'] },
   c4d: { title: 'One Dancer', text: 'The Mayor’s rain dance, with exactly one attendee. He danced anyway.', art: ['rain', '#90b8e0', '#d8b0e0'] },
   c4e: { title: 'All the Weathers', text: 'A wren’s drawing of every weather, holding hands.', art: ['rainbow', '#ffd0d0', '#d0e8ff'] },
+  combo1: { title: 'Sunshower Beanstalk', text: 'Rain and sunshine at once, and a bean that could not decide which way was up.', art: ['rainbow', '#bfe8ff', '#ffe8a8'] },
+  combo2: { title: 'The Hailstone Bell', text: 'Tiny pebbles of ice rang a bell nobody had heard in a hundred years.', art: ['snow', '#cfe0f0', '#a8b8d8'] },
+  combo3: { title: 'Rime Steps', text: 'Fog that froze in mid-air, one careful step at a time.', art: ['fog', '#e0ecff', '#a8c0e0'] },
+  combo4: { title: 'Thunder Jukebox', text: 'A storm that finally found the right song.', art: ['storm', '#9a8ab8', '#e8c0a0'] },
+  isle1: { title: 'Rainbow Roost', text: 'Fog, a sunshower and a frozen splash — the sky said thank you in seven colours.', art: ['rainbow', '#ffd8f0', '#bfe0ff'] },
+  isle2: { title: 'Hailstone Hollow', text: 'A little cloud called Pitter, who only cries when the wind tickles him.', art: ['snow', '#d8e8f8', '#b0c0e0'] },
+  isle3: { title: 'Rime Reach', text: 'A blizzard, a sunbeam and a breath of frost, all on one tiny island.', art: ['snow', '#f0f8ff', '#a8c8e8'] },
+  isle4: { title: 'Thunder Tor', text: 'Four storms in a row, and not one of them was angry.', art: ['storm', '#8a7aa8', '#f0c890'] },
 };
 export function drawMemory(canvas, id) {
   const m = MEMORY_DB[id]; if (!m) return; const c = canvas.getContext('2d'), W = canvas.width, H = canvas.height; const [kind, a, b] = m.art;

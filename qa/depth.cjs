@@ -18,7 +18,7 @@ const { sleep, launch, check, results } = require('./lib.cjs');
   await page.mouse.move(tgt.x, tgt.y); await page.mouse.down(); await sleep(2200); await page.mouse.up(); await sleep(300);
   check('Frost into a raining cloud = Hail (Almanac entry)', await ev(() => (__game.combos.has('hail'))), JSON.stringify(await ev(() => ({ alm: (window.__p = (localStorage.getItem('weather-thieves-progress-v1') || '').slice(0, 200)) }))));
   await page.click('#memBtn'); await sleep(300); const alm = await ev(() => ({ n: document.querySelectorAll('#almanac .alm').length, got: [...document.querySelectorAll('#almanac .alm:not(.locked) b')].map((b) => b.textContent) })); await page.click('#albumClose');
-  check('Almanac lists all 10 combinations, discovered ones named', alm.n === 10 && alm.got.includes('Hail'), JSON.stringify(alm));
+  check('Almanac lists all 12 combinations, discovered ones named', alm.n === 12 && alm.got.includes('Hail'), JSON.stringify(alm));
   // --- chapter select (unlock all for the test), go to Chapter 2
   await ev(() => { const P = window.__progress; }); await ev(() => { localStorage.setItem('weather-thieves-progress-v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('weather-thieves-progress-v1') || '{}'), unlocked: 4, chapter: 1 })); });
   await page.reload(); await page.waitForFunction(() => window.__game && __game.state === 'title', null, { timeout: 120000 }); await page.click('#begin'); await sleep(500); await flush();

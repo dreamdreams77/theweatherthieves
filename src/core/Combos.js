@@ -13,6 +13,8 @@ export const ALMANAC = {
   snowglobe: { name: 'Snow Globe', desc: 'A blizzard over a warm spring makes the forest swirl in a bubble.', hint: 'Blizzard + warm spring' },
   charge: { name: 'Thunder Charge', desc: 'Squash a cloud until it crackles; lightning loves copper.', hint: 'Squash a cloud over a rod' },
   disco: { name: 'Disco Storm', desc: 'Charge + rain + wind: the whole factory dances.', hint: 'Charged rain + Wind' },
+  rime: { name: 'Rime', desc: 'Frost breathed into hanging fog freezes it where it floats — ice out of thin air.', hint: 'Fog + Frost' },
+  storm: { name: 'Thunderstorm', desc: 'A squashed, crackling cloud that rains carries its lightning all the way down.', hint: 'Charged cloud + Rain' },
 };
 const FEN_COMBO = { hail: 'Ow. Ow. Ice. From the sky. I am personally offended.', sunshower: '...Is that a rainbow? Over ME? Do not look at it, Juno, you will encourage it.', rainbow: 'A rainbow. I suppose it is... acceptable.', skate: 'Water with ambition. I disapprove of ambition.', blizzard: 'Snow AND wind. Finally, weather with commitment.' };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();

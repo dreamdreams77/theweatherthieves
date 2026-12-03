@@ -14,7 +14,7 @@ import { Progress } from '../core/Progress.js';
  *  - ticks the active story scene / epilogue every frame (game.story.update(dt) from Game.update).
  */
 export class StoryDirector {
-  static install(game) { if (game.story) return game.story; try { return (game.story = new StoryDirector(game)); } catch (e) { console.error('[story]', e); return null; } }
+  static install(game) { if (game.storyDir) return game.storyDir; try { return (game.storyDir = new StoryDirector(game)); } catch (e) { console.error('[story]', e); return null; } }
   constructor(game) {
     this.game = game; this.seen = null;
     for (const l of FEN_SEEDS[1]) if (!FEN_TALK.includes(l)) FEN_TALK.push(l);

@@ -17,7 +17,7 @@ export class StoryScene {
   /** start a scene (or call onDone straight away when scenes are not wanted / another one is running / it throws) */
   static play(game, Cls, opts = {}) {
     const done = opts.onDone; let called = false; const once = () => { if (called) return; called = true; try { done?.(); } catch (e) { console.error(e); } };
-    if (!storyWanted(game) || game.storyScene || game.opening) { once(); return null; }
+    if (!storyWanted(game) || game.storyScene || game.opening || game.ui?.dlg?.active) { once(); return null; }
     try { return new Cls(game, { ...opts, onDone: once }); } catch (e) { console.error('[story]', e); try { game.storyScene?.abort?.(); } catch {} game.storyScene = null; once(); return null; }
   }
 

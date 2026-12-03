@@ -72,7 +72,7 @@ class CreditsScene extends StoryScene {
       <h2>Story, code, clay, music &amp; weather</h2><div class="cr-row"><span>Everything is original and made for this game, except the CC0 assets below.</span></div>
       <h2>Third-party assets (CC0 / public domain)</h2>${CREDITS_ASSETS.map(([a, b]) => `<div class="cr-row"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}
       <h2>And you</h2><div class="cr-row"><span>for borrowing a cloud, and giving the sky back.</span></div><p class="cr-end">Forecast: partly everything.<br>Thank you for playing.</p></div>`;
-    this.el.appendChild(box); this.box = box; this.el.classList.add('credits'); this.yaw0 = Math.atan2(this.game.camera.position.x - this.c.x, this.game.camera.position.z - this.c.z);
+    if (this.rm) box.addEventListener('pointerdown', (e) => e.stopPropagation()); this.el.appendChild(box); this.box = box; this.el.classList.add('credits'); this.yaw0 = Math.atan2(this.game.camera.position.x - this.c.x, this.game.camera.position.z - this.c.z);
     [392, 493.88, 587.33, 783.99].forEach((f, i) => this.tone(f, 2.6, 0.035, 'triangle', 1, 0.2 + i * 0.45));
   }
   camera(t) { const ang = this.yaw0 + (this.rm ? 0 : t * 0.06); return this.frame(this.c.clone().add(_v.set(0, 2, 0)), Math.sin(ang), 0.45, Math.cos(ang), 12, 7); }
