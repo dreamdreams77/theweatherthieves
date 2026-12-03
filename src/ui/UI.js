@@ -47,6 +47,7 @@ export class UI {
         <div class="prow"><button id="pResume" class="btn">Resume</button><button id="pRestart" class="btn alt">Restart chapter</button><button id="pHelp" class="btn alt">Controls</button><button id="pInstall" class="btn alt hidden">Install app</button></div>
         <h3>Chapters</h3><div id="pChapters" class="prow"></div>
         <h3>Puffkin Arcade</h3><div class="prow"><button id="pArcade" class="pill">Play mini games</button></div>
+        <h3>Side quests</h3><div id="pQuests" class="prow quests"></div>
         <h3>Weather trials</h3><div id="pTrials" class="prow trials"></div>
         <h3>Settings</h3>
         <label class="set">Sound volume <input id="sVol" type="range" min="0" max="1" step="0.05"></label>
@@ -134,6 +135,7 @@ export class UI {
   }
   showPause(on) {
     this.q('#pause').classList.toggle('hidden', !on); if (!on) return; const box = this.q('#pChapters'); box.innerHTML = ''; const un = Progress.unlocked();
+    if (this.game.quests) this.q('#pQuests').innerHTML = this.game.quests.html();
     const tr = this.q('#pTrials'); tr.innerHTML = ''; for (let n = 1; n <= 4; n++) { const b = (Progress.data.trials || {})[n], d = document.createElement('div'); d.className = 'trow ' + (b?.medal || ''); d.innerHTML = `<b>${TRIALS[n].name}</b><span>${b ? b.time.toFixed(1) + ' s · ' + (b.medal || 'no medal') : 'not tried yet — find the glowing stone in chapter ' + n}</span>`; tr.appendChild(d); }
     for (let n = 1; n <= 4; n++) { const b = document.createElement('button'); b.className = 'btn alt chbtn' + (n === this.game.chapterNo ? ' cur' : ''); b.textContent = n + '. ' + (CHAPTERS[n]?.title || ''); b.disabled = n > un; if (n > un) b.title = 'Locked — finish the chapter before it'; b.addEventListener('click', () => { this.game.pause(false); if (n !== this.game.chapterNo) this.game.loadChapter(n); }); box.appendChild(b); }
   }

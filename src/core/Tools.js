@@ -102,7 +102,7 @@ export class Tools {
     g.ui.setHover(aim.hitType, aim.hit);
     // poke creatures
     if (useJust && aim.hitType === 'puffkin') { aim.hit.poke(); g.audio?.sfx('squeak'); g.say?.onPuffkin(aim.hit); }
-    if (useJust && aim.hitType === 'fen') g.say?.onFen();
+    if (useJust && aim.hitType === 'fen' && !g.quests?.talk('fen')) g.say?.onFen();
     if (useJust && aim.hitType === 'jar') g.puzzles?.onJar();
     if (useJust && aim.hitType === 'npc') g.talkNPC?.(aim.hit);
     if (useJust && aim.hitType === 'mirror' && tool !== 'sun') g.ui.toast('Select the Sun tool (4), then hold the mouse to aim the mirror.');

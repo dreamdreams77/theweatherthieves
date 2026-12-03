@@ -139,3 +139,8 @@ body.opening #ui { visibility:hidden; }
 body.big-text #opening .op-cap { font-size:clamp(22px,5.4vw,34px); } body.big-text #opening .op-skip { font-size:19px; padding:10px 20px; }
 body.reduce-motion #opening .op-cap, body.reduce-motion #opening .op-title { transition:opacity .7s; transform:translate(-50%,0); } body.reduce-motion #opening .op-title { transform:translate(-50%,-50%); }
 @media (orientation:portrait) { #opening .op-cap { width:88vw; } }
+
+/* side quests */
+#questTrack span { display:block; margin-top:4px; font-size:13px; color:var(--gold); } body.touch #questTrack span { font-size:12px; }
+.quests { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:8px; } .qch { background:rgba(255,255,255,.06); border-radius:10px; padding:6px 10px; font-size:13px; } .qch b { display:block; margin-bottom:2px; }
+.qrow small { display:block; opacity:.7; font-size:11px; margin-left:14px; } .qrow.done { color:#9fd29a; } .qrow.active { color:var(--gold); } .qrow.new { opacity:.65; }

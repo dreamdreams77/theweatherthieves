@@ -26,6 +26,9 @@ export const STICKERS = [
   { id: 'mem-1', group: 'The Story', name: 'Sky Glint', hint: 'Find your first weather memory', art: 'glint', n: 1, tier: 'bronze', test: () => (D().memories || []).length >= 1 },
   { id: 'mem-10', group: 'The Story', name: 'Memory Keeper', hint: 'Find 10 weather memories', art: 'glint', n: 2, tier: 'silver', test: () => (D().memories || []).length >= 10 },
   { id: 'mem-all', group: 'The Story', name: 'Sky’s Memory', hint: `Find all ${nMem()} weather memories`, art: 'glint', n: 3, tier: 'gold', test: () => (D().memories || []).length >= nMem() },
+  { id: 'quest-1', group: 'Side Quests', name: 'Good Neighbour', hint: 'Finish your first side quest', art: 'heart', tier: 'bronze', test: () => Object.values(D().quests || {}).includes('done') },
+  { id: 'quest-5', group: 'Side Quests', name: 'Helping Hands', hint: 'Finish 5 side quests', art: 'heart', tier: 'silver', test: () => Object.values(D().quests || {}).filter((v) => v === 'done').length >= 5 },
+  { id: 'quest-all', group: 'Side Quests', name: 'Everyone’s Favourite', hint: 'Finish every side quest', art: 'heart', tier: 'gold', test: () => Object.values(D().quests || {}).filter((v) => v === 'done').length >= 10 },
 ];
 const tierOf = (s) => (typeof s.tier === 'function' ? s.tier() : s.tier);
 
@@ -57,6 +60,7 @@ function art(ctx, s, x, y, seed) {
   else if (a === 'pinwheel') { ['#ff8aa0', '#ffcf4a', '#6fb8f0', '#a6e3cf'].forEach((c, i) => { const t = (i * Math.PI) / 2; blob(ctx, x + Math.cos(t + 0.5) * 10, y + Math.sin(t + 0.5) * 10, 10, 6, c, seed + i, { noPrint: true, noGlint: true }); }); blob(ctx, x, y, 4, 4, '#fff6e0', seed + 9, { noPrint: true }); }
   else if (a === 'flake') { ctx.strokeStyle = '#eaf6ff'; ctx.lineWidth = 4; ctx.lineCap = 'round'; for (let i = 0; i < 3; i++) { const t = (i * Math.PI) / 3; ctx.beginPath(); ctx.moveTo(x - Math.cos(t) * 19, y - Math.sin(t) * 19); ctx.lineTo(x + Math.cos(t) * 19, y + Math.sin(t) * 19); ctx.stroke(); } blob(ctx, x, y, 6, 6, '#aee4ff', seed, { noPrint: true }); }
   else if (a === 'fan') { blob(ctx, x, y, 20, 20, '#8a8496', seed); for (let i = 0; i < 3; i++) { const t = (i * Math.PI * 2) / 3; blob(ctx, x + Math.cos(t) * 9, y + Math.sin(t) * 9, 8, 5, '#c9f0e0', seed + i, { noPrint: true, noGlint: true }); } blob(ctx, x, y, 4, 4, '#ffe14a', seed + 5, { noPrint: true }); }
+  else if (a === 'heart') { blob(ctx, x - 7, y - 4, 10, 10, '#ff8aa0', seed); blob(ctx, x + 7, y - 4, 10, 10, '#ff8aa0', seed + 1); ctx.fillStyle = '#ff8aa0'; ctx.beginPath(); ctx.moveTo(x - 16, y); ctx.lineTo(x, y + 16); ctx.lineTo(x + 16, y); ctx.fill(); }
   else if (a === 'trophy') { blob(ctx, x, y - 4, 16, 14, '#ffd24a', seed); ctx.fillStyle = '#c9962a'; ctx.fillRect(x - 3, y + 8, 6, 8); blob(ctx, x, y + 18, 11, 4, '#c9962a', seed + 1, { noGlint: true, noPrint: true }); eyes(ctx, x, y - 5, 3.5, 0); }
   else if (a === 'mix') { blob(ctx, x - 7, y, 12, 9, '#d6d0e0', seed, { noGlint: true }); blob(ctx, x + 10, y - 9, 8, 8, '#ffcf4a', seed + 1, { noPrint: true }); for (let i = 0; i < 3; i++) blob(ctx, x - 13 + i * 6, y + 14, 2, 3.5, '#6fb8f0', seed + 2 + i, { noPrint: true, noGlint: true }); }
   else if (a === 'rainbow') { ctx.lineCap = 'round'; ['#ff5a5a', '#ffcf4a', '#7ad07a', '#4db8ff'].forEach((c, i) => { ctx.strokeStyle = c; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y + 10, 24 - i * 5, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); }); blob(ctx, x - 20, y + 10, 8, 5, '#fff', seed, { noGlint: true, noPrint: true }); blob(ctx, x + 20, y + 10, 8, 5, '#fff', seed + 1, { noGlint: true, noPrint: true }); }
