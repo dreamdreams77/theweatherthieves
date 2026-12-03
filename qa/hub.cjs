@@ -53,7 +53,7 @@ async function seed(page, save) { await page.evaluate(([k, s]) => { localStorage
   check('F at the bench opens the Tinker Bench overlay', await ev(() => !document.getElementById('bench').classList.contains('hidden') && __game.hub.open));
   const sp = () => ev(() => +document.getElementById('bnN').textContent);
   check('Sparks = 12 memories + 12 chapters + 3 gold medal = 27', (await sp()) === 27, 'shown ' + (await sp()));
-  await page.screenshot({ path: OUT + 'hub-bench-desktop.png' });
+  await page.screenshot({ path: OUT + 'hub-bench-desktop.png', timeout: 120000 });
   const lv = () => ev(() => JSON.parse(localStorage.getItem('weather-thieves-progress-v1')).upgrades || {});
   const same = (a, b) => ['cloud', 'rain', 'wind', 'sun', 'frost'].every((k) => (a[k] || 0) === (b[k] || 0));
   const buy = async (t, l) => { await page.click(`.bnRow[data-tool="${t}"] .bnBuy[data-lv="${l}"]`); await sleep(150); };
@@ -82,7 +82,7 @@ async function seed(page, save) { await page.evaluate(([k, s]) => { localStorage
   check('sticker "Well Equipped" (every tool level 1)', await ev(() => __game.stickers.has('tink-all') && !__game.stickers.has('tink-max')));
   await buy('sun', 2); const msg = await ev(() => document.getElementById('bnMsg').textContent);
   check('Sun 2 (4 Sparks) with 1 Spark is refused', (await lv()).sun === 1 && (await sp()) === 1 && /Not enough/.test(msg), msg);
-  await page.screenshot({ path: OUT + 'hub-bench-desktop-bought.png' }); await press('Escape'); await sleep(150);
+  await page.screenshot({ path: OUT + 'hub-bench-desktop-bought.png', timeout: 120000 }); await press('Escape'); await sleep(150);
 
   // ---- 6. persists after reload; pause-menu entry works anywhere
   await page.reload(); await page.waitForFunction(() => window.__game && window.__game.state === 'title', null, { timeout: 120000 });
@@ -106,7 +106,7 @@ async function seed(page, save) { await page.evaluate(([k, s]) => { localStorage
     check(`[${tag}] touch: pause → Tinker Bench opens`, await pg.evaluate(() => __game.hub.open));
     const fit = await pg.evaluate(() => { const c = document.querySelector('#bench .bnCard').getBoundingClientRect(); return c.left >= 0 && c.right <= innerWidth + 0.5 && c.top >= 0 && c.bottom <= innerHeight + 0.5 && document.documentElement.scrollWidth <= innerWidth; });
     check(`[${tag}] overlay fits the screen (no sideways scroll)`, fit);
-    await pg.screenshot({ path: OUT + `hub-phone-${tag}.png` });
+    await pg.screenshot({ path: OUT + `hub-phone-${tag}.png`, timeout: 120000 });
     await tap('.bnRow[data-tool="wind"] .bnBuy[data-lv="1"]'); await tap('.bnRow[data-tool="wind"] .bnBuy[data-lv="2"]');
     const L = await pg.evaluate(() => ({ wind: __game.hub && JSON.parse(localStorage.getItem('weather-thieves-progress-v1')).upgrades.wind, sp: +document.getElementById('bnN').textContent }));
     check(`[${tag}] touch buys Wind 1 + 2 (6 Sparks)`, L.wind === 2 && L.sp === 0, JSON.stringify(L));
@@ -114,7 +114,7 @@ async function seed(page, save) { await page.evaluate(([k, s]) => { localStorage
     check(`[${tag}] touch purchase without Sparks is refused`, await pg.evaluate(() => !(JSON.parse(localStorage.getItem('weather-thieves-progress-v1')).upgrades.rain) && /Not enough/.test(document.getElementById('bnMsg').textContent)));
     const pp = await pg.evaluate(() => [...document.querySelectorAll('#toolbar .tool .pips')].map((p) => p.querySelectorAll('i.on').length).join(''));
     await tap('#bnClose'); check(`[${tag}] close returns to pause; toolbar pips show Wind 2`, (await pg.evaluate(() => !__game.hub.open && __game.paused)) && pp === '00200', pp);
-    await tap('#pResume'); await pg.evaluate(() => __game.renderOnce()); await pg.screenshot({ path: OUT + `hub-phone-${tag}-pips.png` });
+    await tap('#pResume'); await shot(pg, OUT + `hub-phone-${tag}-pips.png`);
     check(`[${tag}] no console errors`, plog.length === 0, plog.slice(0, 3).join(' | ')); await ctx.close();
   }
   const bad = results.filter((r) => !r.ok); console.log(bad.length ? 'RESULT: ' + bad.length + ' FAILED' : 'RESULT: ALL ' + results.length + ' CHECKS PASSED');

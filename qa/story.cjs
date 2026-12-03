@@ -14,7 +14,7 @@ const URL_STORY = BASE + (BASE.includes('?') ? '&' : '?') + 'story=1';
   const flushDlg = (page, max = 80) => page.evaluate((m) => { const g = __game; const seen = []; for (let i = 0; i < m && g.ui.dlg.active; i++) { if (g.ui.dlg.text && seen[seen.length - 1] !== g.ui.dlg.text) seen.push(g.ui.dlg.text); g.ui.advance(); g.ui.advance(); g.sim(0.05); } return seen; }, max);
   const waitScene = (page, kind, ms = 20000) => page.waitForFunction((k) => __game.storyScene && __game.storyScene.opts.kind === k, kind, { timeout: ms });
   const waitNoScene = (page, ms = 15000) => page.waitForFunction(() => !__game.storyScene, null, { timeout: ms });
-  const loadCh = async (page, n) => { await page.evaluate((nn) => { const g = __game; g.ui.dlg.lines = []; g.ui.endDialogue(); document.getElementById('end').classList.add('hidden'); g.loadChapter(nn); }, n); await page.waitForFunction((nn) => __game.chapterNo === nn && __game.state === 'play' && !document.getElementById('chapterCard').classList.contains('show'), n, { timeout: 60000 }); await sleep(300); await flushDlg(page); };
+  const loadCh = async (page, n) => { await page.evaluate((nn) => { const g = __game; g.ui.dlg.lines = []; g.ui.endDialogue(); document.getElementById('end').classList.add('hidden'); g.loadChapter(nn); }, n); await page.waitForFunction((nn) => __game.chapterNo === nn && __game.state !== 'loading' && !document.getElementById('chapterCard').classList.contains('show'), n, { timeout: 60000 }); for (let i = 0; i < 6; i++) { await sleep(250); await flushDlg(page); } };
 
   // ===================================================================== main run (desktop, &story=1)
   const { browser, page, logs } = await launch({ url: URL_STORY, w: 1280, h: 720 });
@@ -27,7 +27,7 @@ const URL_STORY = BASE + (BASE.includes('?') ? '&' : '?') + 'story=1';
   let s = await S(page); check('ch1: finale dialogue chains into the end-of-chapter scene (not the card yet)', s.scene === 'end1' && !s.end && s.state === 'story' && s.locked, JSON.stringify(s));
   await page.evaluate(() => __game.sim(5.2)); s = await S(page); check('ch1 scene: kite-rider caption', /kite sewn from patches/.test(s.cap), s.cap); await snap(page, 'qa/shots/story-ch1-watcher.png');
   await page.evaluate(() => __game.sim(4.0)); s = await S(page); check('ch1 scene: Fen speaks (speaker tag)', /^Fen/.test(s.cap), s.cap); await snap(page, 'qa/shots/story-ch1-fen.png');
-  await page.click('#storyScene .st-skip'); await waitNoScene(page); await sleep(500); s = await S(page);
+  await page.click('#storyScene .st-skip'); await waitNoScene(page); await sleep(1100); s = await S(page);
   check('ch1: Skip -> end card visible, play state, unlocked', s.end && s.state === 'play' && !s.locked && !s.el && s.result === 'end1:skipped', JSON.stringify(s));
   check('ch1: Progress records chapter 1 done', (await done(page)).includes(1));
 

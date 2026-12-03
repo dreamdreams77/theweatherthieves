@@ -59,7 +59,7 @@ const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 export class Extras {
-  constructor(game) { this.game = game; this.objs = []; this.regs = []; this.clouds = []; this.surfs = []; this.cols = []; this.isls = []; this.mirrors = []; this.glints = []; this.sunT = []; this.signs = []; this.t = 0; this.cool = {}; this.def = null; }
+  constructor(game) { this.game = game; this.P = Progress; this.objs = []; this.regs = []; this.clouds = []; this.surfs = []; this.cols = []; this.isls = []; this.mirrors = []; this.glints = []; this.sunT = []; this.signs = []; this.t = 0; this.cool = {}; this.def = null; }
   get S() { const d = Progress.data; d.extras = obj(d.extras); d.extras.combo = obj(d.extras.combo); d.extras.isle = obj(d.extras.isle); return d.extras; }
   comboDone(n = this.n) { return !!this.S.combo[n]; }
   isleState(n = this.n) { const s = this.S.isle; s[n] = obj(s[n]); s[n].s = s[n].s | 0; return s[n]; }
