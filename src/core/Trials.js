@@ -51,7 +51,7 @@ export class Trials {
   /** place this chapter's trial stone near the spawn */
   setup() {
     const g = this.game; this.cancel(true); if (this.stone) { g.scene.remove(this.stone); _free(this.stone); this.stone = null; }
-    const sp = g.world.spawn || [3, 8], n = g.chapterNo; if (!TRIALS[n]) return; let x = sp[0] + 4, z = sp[1] - 3; for (let i = 0; i < 16; i++) { const y = g.terrain.groundAt(x, z, 200); if (y && !g.terrain.colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1.2)) break; x = sp[0] + Math.cos(i) * (3 + i * 0.4); z = sp[1] + Math.sin(i) * (3 + i * 0.4); }
+    const sp = g.world.spawn || [3, 8], n = g.chapterNo; if (!TRIALS[n]) return; let x = sp[0] + 4, z = sp[1] - 3; for (let i = 0; i < 16; i++) { const y = g.terrain.groundAt(x, z, 200); if (y && !g.terrain.colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1.2) && !(g.world.npcs || []).some((n) => Math.hypot((n.home || n.pos).x - x, (n.home || n.pos).z - z) < 4)) break; /* keep clear of where the cast stand */ x = sp[0] + Math.cos(i) * (3 + i * 0.4); z = sp[1] + Math.sin(i) * (3 + i * 0.4); }
     const y = g.terrain.groundAt(x, z, 200)?.y ?? 0; const s = new THREE.Group(); s.position.set(x, y, z);
     const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8, 0), std({ color: 0xa59cae, roughness: 0.9, flatShading: true })); rock.scale.set(0.8, 1.6, 0.6); rock.position.y = 1.1; rock.castShadow = true; s.add(rock);
     this.gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x9fe8ff, emissiveIntensity: 1.2 })); this.gem.position.y = 2.75; s.add(this.gem);

@@ -77,7 +77,7 @@ const URL_STORY = BASE + (BASE.includes('?') ? '&' : '?') + 'story=1';
   const e1 = await page.evaluate(() => { const g = __game, E = g.epilogue; return { phase: E?.phase, npcs: E?.npcs.length, obj: document.getElementById('objText').textContent, pill: !!document.getElementById('epiCredits'), state: g.state, restore: g.restore }; });
   check('epilogue: semi-playable "say hello" phase with friends on the island', e1.phase === 'hello' && e1.npcs >= 8 && /say hello/i.test(e1.obj) && e1.pill && e1.state === 'play' && e1.restore > 0.99, JSON.stringify(e1));
   // greet two friends the normal way (F next to them)
-  const greet = await page.evaluate(() => { const g = __game, out = []; for (const id of ['wren', 'granny']) { const n = g.epilogue.npcs.find((x) => x.id === id); g.player.pos.set(n.pos.x + 1.2, n.pos.y, n.pos.z + 0.6); g.companion.pos.set(n.pos.x - 6, n.pos.y, n.pos.z - 6); g.sim(0.3); g.interact(); out.push(g.ui.dlg.active ? g.ui.dlg.text : g.ui.dlg.lines?.[0]?.text || ''); for (let i = 0; i < 6 && g.ui.dlg.active; i++) { g.ui.advance(); g.ui.advance(); } g.sim(0.3); } return { out, greeted: g.epilogue.greeted.size }; });
+  const greet = await page.evaluate(() => { const g = __game, out = []; for (const id of ['wren', 'granny']) { const n = g.epilogue.npcs.find((x) => x.id === id); g.player.pos.set(n.pos.x + 1.2, n.pos.y, n.pos.z + 0.6); g.sim(0.3); g.talkNPC(n); out.push(g.ui.dlg.active ? g.ui.dlg.text : g.ui.dlg.lines?.[0]?.text || ''); for (let i = 0; i < 6 && g.ui.dlg.active; i++) { g.ui.advance(); g.ui.advance(); } g.sim(0.3); } return { out, greeted: g.epilogue.greeted.size }; });
   check('epilogue: talking to friends counts greetings', greet.greeted >= 1, JSON.stringify(greet));
   await snap(page, 'qa/shots/story-epilogue-friends.png');
   await page.click('#epiCredits'); await sleep(300); s = await S(page); check('epilogue: Credits pill starts Wren & Fen\'s last scene', s.dlg && /Hushholm/.test(s.dlgText), s.dlgText);
@@ -90,7 +90,7 @@ const URL_STORY = BASE + (BASE.includes('?') ? '&' : '?') + 'story=1';
   check('epilogue: Drizzle\'s teacup cloud went to Wren', fp.cloudlet);
   const p0 = await page.evaluate(() => __game.player.pos.toArray()); await page.keyboard.down('KeyW'); await sleep(900); await page.keyboard.up('KeyW'); const p1 = await page.evaluate(() => __game.player.pos.toArray());
   check('free play: the player can walk', Math.hypot(p1[0] - p0[0], p1[2] - p0[2]) > 0.3, JSON.stringify([p0, p1]));
-  const talkAfter = await page.evaluate(() => { const g = __game, n = g.epilogue.npcs.find((x) => x.id === 'gus'); g.player.pos.set(n.pos.x + 1.2, n.pos.y, n.pos.z + 0.6); g.companion.pos.set(n.pos.x - 6, n.pos.y, n.pos.z - 6); g.sim(0.3); g.interact(); const t = g.ui.dlg.active; for (let i = 0; i < 6 && g.ui.dlg.active; i++) { g.ui.advance(); g.ui.advance(); } return t; });
+  const talkAfter = await page.evaluate(() => { const g = __game, n = g.epilogue.npcs.find((x) => x.id === 'gus'); g.player.pos.set(n.pos.x + 1.2, n.pos.y, n.pos.z + 0.6); g.sim(0.3); g.talkNPC(n); const t = g.ui.dlg.active; for (let i = 0; i < 6 && g.ui.dlg.active; i++) { g.ui.advance(); g.ui.advance(); } return t; });
   check('free play: friends still chat', talkAfter);
   await snap(page, 'qa/shots/story-freeplay.png');
 

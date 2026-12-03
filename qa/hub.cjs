@@ -97,7 +97,7 @@ async function seed(page, save) { await page.evaluate(([k, s]) => { localStorage
   // ---- 7. phone: portrait + landscape, real touch through CDP
   for (const [w, h, tag] of [[390, 844, 'portrait'], [844, 390, 'landscape']]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }); const pg = await ctx.newPage(); const plog = [];
-    pg.on('console', (m) => { if (m.type() === 'error') plog.push(m.text()); }); pg.on('pageerror', (e) => plog.push('PAGEERROR ' + e.message));
+    pg.on('console', (m) => { if (m.type() === 'error' && !/Blocked call to navigator\.vibrate/.test(m.text())) plog.push(m.text()); }); // Chrome's no-user-gesture vibrate intervention (sticker toast at load) is not a page error pg.on('pageerror', (e) => plog.push('PAGEERROR ' + e.message));
     await pg.goto(URL); await pg.waitForFunction(() => window.__game && window.__game.state === 'title', null, { timeout: 120000 });
     await seed(pg, { chapter: 1, done: [1], memories: ['cottage', 'pond', 'ring'], flags: { openingSeen: true } }); // 3 + 3 = 6 Sparks
     const cdp = await ctx.newCDPSession(pg); const tap = async (sel) => { const r = await pg.evaluate((s) => { const e = document.querySelector(s); e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, sel); const pt = [{ x: r.x, y: r.y, id: 1 }]; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt }); await sleep(60); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(200); };

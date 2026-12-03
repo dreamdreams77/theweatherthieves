@@ -23,7 +23,7 @@ const HELPERS = () => {
   H.charged = (p, secs = 4) => { const c = H.grab(H.cloud()); c.stretchT = 0.6; g.tools.select(0); H.aim(p); g.sim(secs); return c; };
   H.blizzard = (p) => { const c = H.grab(H.cloud()); c.stretchT = 1; g.tools.select(0); H.aim(p); g.sim(1.2); H.nd(); g.tools.select(4); H.aim(p); g.input.down = true; g.sim(1.4); g.tools.select(2); g.sim(2.6); g.input.down = false; g.sim(0.2); H.drop(); };
   H.ex = () => g.extras; H.S = () => JSON.parse(JSON.stringify(g.extras.S));
-  H.walkGlint = (id) => { const gl = g.extras.glints.find((q) => q.id === id && !q.got); if (!gl) return false; H.nd(); g.player.pos.set(gl.pos.x, gl.pos.y - 0.9, gl.pos.z); g.player.vel.set(0, 0, 0); g.sim(0.3); return !!gl.got; };
+  H.walkGlint = (id) => { const gl = g.extras.glints.find((q) => q.id === id); if (!gl) return false; if (gl.got) return true; H.nd(); g.player.pos.set(gl.pos.x, gl.pos.y - 0.9, gl.pos.z); g.player.vel.set(0, 0, 0); g.sim(0.3); return !!gl.got; };
   H.view = (look, from) => { g.debugAim = null; g.shot({ pos: new V(...from), look: new V(...look) }, 999); g.state = 'play'; g.sim(0.6); };
   return true;
 };
@@ -92,10 +92,10 @@ const LOCK_DO = {
     check(`ch${n} challenge island: reached over the bridge`, isl.onIsle === 'isle' + n && isl.dy > -3, JSON.stringify(isl));
     const steps = isl.steps; const order = [];
     // trying the 2nd stone first does nothing (stones wake in order)
-    const outOfOrder = await page.evaluate(([fn]) => { const X = __game.extras, t = X.isle.totems[1]; QH.stand(t.pos, 3, 3); new Function('o', 'return (' + fn + ')(o)')(t); return { s: X.isleState().s, p: t.p }; }, [LOCK_DO[steps[1]].toString()]);
+    const outOfOrder = await page.evaluate(([fn]) => { const X = __game.extras, t = X.isle.totems[1], I = X.isl, L = Math.hypot(I.x - t.pos.x, I.z - t.pos.z); QH.stand(t.pos, (I.x - t.pos.x) / L * 3.4, (I.z - t.pos.z) / L * 3.4); new Function('o', 'return (' + fn + ')(o)')(t); return { s: X.isleState().s, p: t.p }; }, [LOCK_DO[steps[1]].toString()]);
     check(`ch${n} challenge island: stones only wake in order`, outOfOrder.s === 0 && outOfOrder.p === 0, JSON.stringify(outOfOrder));
     for (let i = 0; i < steps.length; i++) {
-      const s = await page.evaluate(([i, fn]) => { const g = __game, X = g.extras, t = X.isle.totems[i]; QH.stand(t.pos, 3.2, 2.4); QH.fenAway(); new Function('o', 'return (' + fn + ')(o)')(t); g.sim(0.3); return { s: X.isleState().s, p: +t.p.toFixed(2), f: t.f && Object.fromEntries(Object.entries(t.f).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(2) : v])), hint: g.narr.hintFor?.() }; }, [i, LOCK_DO[steps[i]].toString()]);
+      const s = await page.evaluate(([i, fn]) => { const g = __game, X = g.extras, t = X.isle.totems[i]; { const I = X.isl, L = Math.hypot(I.x - t.pos.x, I.z - t.pos.z); QH.stand(t.pos, (I.x - t.pos.x) / L * 3.4, (I.z - t.pos.z) / L * 3.4); } QH.fenAway(); new Function('o', 'return (' + fn + ')(o)')(t); g.sim(0.3); return { s: X.isleState().s, p: +t.p.toFixed(2), f: t.f && Object.fromEntries(Object.entries(t.f).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(2) : v])), hint: g.narr.hintFor?.() }; }, [i, LOCK_DO[steps[i]].toString()]);
       order.push(s.s); if (s.s !== i + 1) console.log('   stone', i, steps[i], JSON.stringify(s));
     }
     check(`ch${n} challenge island: all ${steps.length} stones woken in order (${steps.join(' → ')})`, order.join() === steps.map((_, i) => i + 1).join(), order.join());

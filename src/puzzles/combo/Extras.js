@@ -186,9 +186,13 @@ export class Extras {
       const v = totem(LOCKS[L].parts); this.place(v.group, isl, x, z, 0); T.addCollider({ x, z, r: 0.7 }); avoid.push([x, z, 1.8]);
       const o = { L, i, v, pos: V3(x, y + 2.3, z), radius: 1.25, p: 0, st: {}, ang: an }; this.isle.totems.push(o);
       if (L === 'hail') o.pitter = this.drip(V3(x, y + 4.7, z), 'pitter-isle');
-      if (L === 'sunshower') { o.sun = this.sunTarget(o); let ma = an + Math.PI * 0.62; if (Math.abs(Math.atan2(Math.sin(ma - toB), Math.cos(ma - toB))) < 0.7) ma = an - Math.PI * 0.62; const mx = Q.x + Math.cos(ma) * 3.4, mz = Q.z + Math.sin(ma) * 3.4; this.mirror(isl, mx, mz, Math.atan2(mx - x, mz - z)); avoid.push([mx, mz, 2]); }
+      if (L === 'sunshower') o.sun = this.sunTarget(o);
       this.reg(o, (dt, w) => { const s = this.isleState(); if (s.done || s.s !== i) return; o.f = this.sense(o.pos, w, o.st, dt); if (this.tick(L, o, o.f, dt)) this.advance(i); });
     });
+    const sun = this.isle.totems.find((t) => t.L === 'sunshower');
+    if (sun) { let best = null; for (let k = 0; k < 36; k++) { const ma = (k / 36) * TAU, mx = Q.x + Math.cos(ma) * 4.3, mz = Q.z + Math.sin(ma) * 4.3, ds = Math.hypot(mx - sun.pos.x, mz - sun.pos.z);
+        const clear = Math.min(...this.isle.totems.map((t) => Math.hypot(mx - t.pos.x, mz - t.pos.z)), Math.hypot(mx - b.x, mz - b.z) * 0.8, Math.abs(Math.atan2(Math.sin(toB - 0.35 - ma), Math.cos(toB - 0.35 - ma))) < 0.45 ? 0 : 9); const sc = clear - (ds < 5 || ds > 9 ? 4 : 0); if (!best || sc > best[0]) best = [sc, mx, mz]; }
+      this.mirror(isl, best[1], best[2], Math.atan2(best[1] - sun.pos.x, best[2] - sun.pos.z)); avoid.push([best[1], best[2], 2]); }
     const sa = toB - 0.35, sxp = Q.x + Math.cos(sa) * 5.6, szp = Q.z + Math.sin(sa) * 5.6; avoid.push([sxp, szp, 1]);
     this.sign(isl, sxp, szp, Math.atan2(Q.x - sxp, Q.z - szp), () => { const s = this.isleState(); return s.done ? `${D.name}: all weather stones awake. The sky says thank you.` : `${D.name.toUpperCase()}: wake the ${N} weather stones in order — ${D.locks.map((L) => LOCKS[L].name).join(' → ')}. (Stuck? Ask Fen.)`; });
     try { this.world.scatterTrees(isl, 2, 900 + this.n, avoid, [Flora.cloudcapTree]); } catch {}

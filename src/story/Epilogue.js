@@ -106,7 +106,8 @@ export class Epilogue {
   spawnCast() {
     const g = this.game, w = g.world, p = g.player.pos; w.npcs = w.npcs || []; g.worldObjs = g.worldObjs || [];
     const ids = EPI_NAMES_ORDER; const fy = p.y; let k = 0;
-    const spot = (i) => { for (const R of [6.5, 5, 8, 3.8]) for (let j = 0; j < 6; j++) { const a = (i / ids.length) * Math.PI * 2 + j * 0.33 + 0.3, x = p.x + Math.cos(a) * R, z = p.z + Math.sin(a) * R, gy = g.terrain.groundAt(x, z, fy + 3)?.y; if (gy !== undefined && Math.abs(gy - fy) < 2.5) return [x, z]; } return [p.x + Math.cos(i) * 2.5, p.z + Math.sin(i) * 2.5]; };
+    const busy = [g.arcade?.pos, g.trials?.stonePos, w.jarPos].filter(Boolean); // keep clear of things F already talks to
+    const spot = (i) => { for (const R of [6.5, 5, 8, 3.8]) for (let j = 0; j < 8; j++) { const a = (i / ids.length) * Math.PI * 2 + j * 0.33 + 0.3, x = p.x + Math.cos(a) * R, z = p.z + Math.sin(a) * R, gy = g.terrain.groundAt(x, z, fy + 3)?.y; if (gy !== undefined && Math.abs(gy - fy) < 2.5 && !busy.some((b) => Math.hypot(b.x - x, b.z - z) < 4.5)) return [x, z]; } return [p.x + Math.cos(i) * 2.5, p.z + Math.sin(i) * 2.5]; };
     for (const id of ids) {
       let npc = w.npcs.find((x) => x.id === id);
       if (!npc) { const [x, z] = spot(k); npc = makeNPC(id, g.terrain, x, z, [{ x, z, wait: 6 + Math.random() * 4, anim: 'nod' }, { x: x + 0.9, z: z + 0.6, wait: 5, anim: 'cheer' }], { noFlee: true }); npc.addTo(g.scene); g.worldObjs.push(npc.root); try { g.weather.register(npc); } catch {} w.npcs.push(npc); this.npcs.push(npc); }
