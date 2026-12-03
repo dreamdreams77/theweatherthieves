@@ -66,7 +66,7 @@ export class WeatherSystem {
     }
     // fx
     if (g.power > 0.3) { for (let i = 0; i < 3; i++) { const a = Math.random() * 0.9, rr = Math.random() * 1.2; _v.copy(g.origin).addScaledVector(g.dir, 0.8 + Math.random() * 2); _v.x += (Math.random() - 0.5) * 1.2; _v.y += (Math.random() - 0.3) * 1.2; _v.z += (Math.random() - 0.5) * 1.2; this.streaks.spawn(_v, _w.copy(g.dir).multiplyScalar(14 + Math.random() * 6), { life: 0.55 + Math.random() * 0.3, size: 0.55, color: 0xdff2ff, drag: 0.4 }); } }
-    if (f.power > 0.3) { for (let i = 0; i < 4; i++) { _v.copy(f.origin); _w.copy(f.dir).multiplyScalar(6 + Math.random() * 3); _w.x += (Math.random() - 0.5) * 3; _w.y += (Math.random() - 0.5) * 2; _w.z += (Math.random() - 0.5) * 3; this.frostFx.spawn(_v, _w, { life: 0.9, size: 0.7 + Math.random() * 0.8, color: 0x9fdcff, drag: 1.2, g: -0.5 }); } }
+    if (f.power > 0.3) { for (let i = 0; i < 4; i++) { _v.copy(f.origin); _w.copy(f.dir).multiplyScalar((6 + Math.random() * 3) * f.range / 10); _w.x += (Math.random() - 0.5) * 3; _w.y += (Math.random() - 0.5) * 2; _w.z += (Math.random() - 0.5) * 3; this.frostFx.spawn(_v, _w, { life: 0.9, size: 0.7 + Math.random() * 0.8, color: 0x9fdcff, drag: 1.2, g: -0.5 }); } }
     // ambient leaves & motes around focus
     this.focus.copy(camPos);
     this.leafT -= dt; if (this.leafT <= 0) { this.leafT = 0.35; _v.set(this.focus.x + (Math.random() - 0.5) * 30, this.focus.y + 6 + Math.random() * 8, this.focus.z + (Math.random() - 0.5) * 30); this.leaves.spawn(_v, _w.set((Math.random() - 0.5), -0.5, (Math.random() - 0.5)), { life: 12, size: 1, color: this.leafCols[(Math.random() * 4) | 0], g: 0.15, drag: 0.6, rv: (Math.random() - 0.5) * 5 }); }

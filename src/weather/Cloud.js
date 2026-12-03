@@ -36,7 +36,7 @@ export class Cloud {
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3(1, 1, 1);
     this.radius = 0.0; this.say = null;
   }
-  get footprint() { return this.baseSize * 1.3 * this.stretch; }
+  get footprint() { return this.baseSize * 1.3 * this.stretch * (this.fpMul || 1); } // fpMul / wetMul / drainMul: Tinker Bench upgrades on the carried cloud (src/hub)
   squeeze(d) { this.stretchT = clamp(this.stretchT + d, 0.45, 2.4); }
   dispose() { this.scene.remove(this.group); this.scene.remove(this.rainMesh); }
   update(dt, t, env) {
@@ -69,7 +69,7 @@ export class Cloud {
     const want = this.rainOn && this.moisture > 0.01 ? (this.rainTarget ?? 1) : 0;
     this.raining = damp(this.raining, want, 5, dt);
     this.density = 1 / (s * s); // compress = heavier downpour
-    if (this.raining > 0.02) this.moisture = Math.max(0, this.moisture - dt * 0.07 * this.density * (this.personal ? (this.held ? 0.25 : 0) : 1) * (this.precip === 'snow' ? 0.5 : 1));
+    if (this.raining > 0.02) this.moisture = Math.max(0, this.moisture - dt * 0.07 * (this.drainMul || 1) * this.density * (this.personal ? (this.held ? 0.25 : 0) : 1) * (this.precip === 'snow' ? 0.5 : 1));
     else this.moisture = Math.min(1, this.moisture + dt * (0.03 + (refill ? refill(this.pos) : 0)));
     this.dark = damp(this.dark, 1 - this.moisture * 0.0 - (this.moisture > 0.3 ? 0.5 : 0), 2, dt) * 0 + (1 - this.moisture) * 0; // reserved
     // colour: heavier = greyer, stormy when held & raining
@@ -110,6 +110,6 @@ export class Cloud {
     if (this.precip === 'snow') return 0;
     if (this.raining < 0.1 || y > this.pos.y - 0.3) return 0;
     const d = Math.max(0, Math.hypot(x - this.pos.x, z - this.pos.z) - rad), r = this.footprint; if (d > r) return 0;
-    return this.raining * (1 - (d / r) ** 3) * clamp(this.density, 0.5, 1.8);
+    return this.raining * (1 - (d / r) ** 3) * clamp(this.density, 0.5, 1.8) * (this.wetMul || 1);
   }
 }

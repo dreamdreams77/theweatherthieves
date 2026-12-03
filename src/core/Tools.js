@@ -65,7 +65,7 @@ export class Tools {
     // held cloud follows
     this.holdingCloud = !!this.held; g.cloudHeld = !!this.held;
     if (this.held) {
-      const c = this.held; const dx = aim.point.x - p.pos.x, dz = aim.point.z - p.pos.z; const dist = Math.hypot(dx, dz), maxD = 26; const k = dist > maxD ? maxD / dist : 1;
+      const c = this.held; const dx = aim.point.x - p.pos.x, dz = aim.point.z - p.pos.z; const dist = Math.hypot(dx, dz), maxD = 26 + (g.hub?.fx.reach || 0); const k = dist > maxD ? maxD / dist : 1;
       const tx = p.pos.x + dx * k, tz = p.pos.z + dz * k; const top = Math.max(g.terrain.topAt(tx, tz), p.pos.y);
       c.target = c.target || new THREE.Vector3(); c.target.set(tx, Math.max(top, aim.ground ? aim.point.y : top) + 4.6 + (c.stretch - 1) * 0.4, tz);
       const snowing = tool === 'frost' && useDown; if (snowing) c.snowT = 5; c.precip = (snowing || c.snowT > 0) ? 'snow' : 'rain'; c.rainOn = (tool === 'rain' && useDown) || snowing || c.snowT > 0; c.rainTarget = 1; this.usingRain = c.rainOn;
@@ -79,7 +79,7 @@ export class Tools {
     this.usingWind = false; let gust = false, frost = false;
     const aimDir = _d.subVectors(aim.point, origin); aimDir.y *= 0.35; if (aimDir.lengthSq() < 0.01) aimDir.set(Math.sin(p.yaw), 0, Math.cos(p.yaw)); aimDir.normalize();
     if (tool === 'wind' && useDown) { gust = true; this.usingWind = true; p.facing = Math.atan2(aimDir.x, aimDir.z); const loc = _v.copy(aimDir).applyAxisAngle(new THREE.Vector3(0, 1, 0), -p.yaw); p.juno.aim('L', loc.clone().add(new THREE.Vector3(-0.2, 0, 0)).normalize()); p.juno.aim('R', loc.clone().add(new THREE.Vector3(0.2, 0, 0)).normalize()); p.setExpr('cringe', 0.2); }
-    w.setGust(gust, _v.copy(origin).addScaledVector(aimDir, 0.9), aimDir); w.gust.strength = 17;
+    w.setGust(gust, _v.copy(origin).addScaledVector(aimDir, 0.9), aimDir); w.gust.strength = 17 * (g.hub?.fx.gust || 1);
     if (tool === 'frost' && useDown && !this.held) { frost = true; p.facing = Math.atan2(aimDir.x, aimDir.z); const loc = _v.copy(aimDir).applyAxisAngle(new THREE.Vector3(0, 1, 0), -p.yaw); p.juno.aim('R', loc.clone().normalize()); p.setExpr('smug', 0.2); }
     w.setFrost(frost, _v.copy(origin).addScaledVector(aimDir, 0.7), aimDir);
     // sun: aim nearest mirror at cursor
@@ -87,8 +87,8 @@ export class Tools {
     if (m && tool === 'sun' && useDown && g.world.mirrorActive !== false) {
       const dm = Math.hypot(m.pos.x - p.pos.x, m.pos.z - p.pos.z);
       // aim assist: snap the beam onto a nearby sun target (ice etc.) when the cursor is close to it
-      let tp = aim.point; for (const st of (g.world.sunTargets || [])) { if (st.frozen === false) continue; if (Math.hypot(st.pos.x - aim.point.x, st.pos.z - aim.point.z) < 3.8) tp = st.pos; }
-      if (dm < 30) { const yaw = Math.atan2(tp.x - m.pos.x, tp.z - m.pos.z); let d = yaw - m.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); m.yaw += d * Math.min(1, dt * 3.5); this.sunUsing = true; p.facing = Math.atan2(m.pos.x - p.pos.x, m.pos.z - p.pos.z); p.juno.aim('R', _v.set(Math.sin(Math.atan2(m.pos.x - p.pos.x, m.pos.z - p.pos.z) - p.yaw), 0.5, Math.cos(Math.atan2(m.pos.x - p.pos.x, m.pos.z - p.pos.z) - p.yaw)).normalize()); p.setExpr('excited', 0.25); }
+      let tp = aim.point; for (const st of (g.world.sunTargets || [])) { if (st.frozen === false) continue; if (Math.hypot(st.pos.x - aim.point.x, st.pos.z - aim.point.z) < 3.8 * (g.hub?.fx.assist || 1)) tp = st.pos; }
+      if (dm < 30) { const yaw = Math.atan2(tp.x - m.pos.x, tp.z - m.pos.z); let d = yaw - m.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); m.yaw += d * Math.min(1, dt * 3.5 * (g.hub?.fx.turn || 1)); this.sunUsing = true; p.facing = Math.atan2(m.pos.x - p.pos.x, m.pos.z - p.pos.z); p.juno.aim('R', _v.set(Math.sin(Math.atan2(m.pos.x - p.pos.x, m.pos.z - p.pos.z) - p.yaw), 0.5, Math.cos(Math.atan2(m.pos.x - p.pos.x, m.pos.z - p.pos.z) - p.yaw)).normalize()); p.setExpr('excited', 0.25); }
       else if (useJust) g.ui.toast('Get closer to the sun mirror to aim it.');
     }
     if (m && tool === 'sun' && (input.keys.has('KeyQ') || input.keys.has('KeyE') || input.stretchHeld)) { const dm = Math.hypot(m.pos.x - p.pos.x, m.pos.z - p.pos.z); if (dm < 30) m.yaw += ((input.keys.has('KeyE') || input.stretchHeld > 0 ? -1 : 1) * dt * 1.2); }

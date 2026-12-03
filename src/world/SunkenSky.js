@@ -15,6 +15,7 @@ import { Cloud } from '../weather/Cloud.js';
 import { waterMaterial, beamMaterial } from '../gfx/Shaders.js';
 import { std } from '../gfx/Mat.js';
 import { rng, TAU, lerp, smoothstep } from '../core/Utils.js';
+import { buildGarden } from '../hub/Garden.js';
 
 /** Builds THE SUNKEN SKY - four hand-placed islands, a village of props, a lot of tiny details and the three puzzles. */
 const ROCK1 = (seed, sz) => SETS.rock()(seed, sz);
@@ -29,7 +30,7 @@ export class SunkenSky extends ChapterBase {
     this.C = mk({ id: 'rise', name: 'Windmill Rise', x: -14, y: 9, z: -58, r: 13, seed: 3, hill: 1.0, flat: [[-16, -62, 4], [-6, -56, 3], [-10, -55, 5], [-4.5, -60, 3.5], [-8, -53, 5]], grass: [0x9aa84a, 0xd6c25c], tint: new THREE.Color(0xd9b25a) });
     this.D = mk({ id: 'summit', name: 'Jar Summit', x: 26, y: 18, z: -62, r: 10.5, seed: 4, hill: 0.8, flat: [[26, -62, 6]], grass: [0x56a58c, 0xa4d4a0], tint: new THREE.Color(0x8ad0c0) });
     this.islands = [this.H, this.B, this.C, this.D];
-    this.buildFar(); this.buildHome(); this.buildMeadow(); this.buildRise(); this.buildSummit(); this.buildBridges(); this.buildClouds(); this.buildNature();
+    this.buildFar(); this.buildHome(); this.buildMeadow(); this.buildRise(); this.buildSummit(); this.buildBridges(); this.buildClouds(); this.buildNature(); this.garden = buildGarden(this); /* Weather Garden + Tinker Bench terrace (src/hub) */
   }
   // ---------------------------------------------------------------- far scenery
   buildFar() {

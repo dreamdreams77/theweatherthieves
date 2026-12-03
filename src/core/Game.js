@@ -28,6 +28,7 @@ import { Haptics } from './Haptics.js';
 import { Assets } from '../gfx/Assets.js';
 import { CHAPTERS } from '../chapters/index.js';
 import { Opening } from '../story/Opening.js';
+import { Hub } from '../hub/Hub.js';
 
 export class Game {
   constructor(canvas) {
@@ -55,7 +56,7 @@ export class Game {
     Progress.load(); const before0 = new Set(this.scene.children);
     const r0 = new Set(this.weather.reactives); this.world = new SunkenSky(this); const worldR = new Set(this.weather.reactives.filter((r) => !r0.has(r))); this.worldObjs = this.scene.children.filter((c) => !before0.has(c)); progress?.(0.7);
     this.player = new Player(this); this.companion = new Companion(this); this.fen = this.companion; this.tools = new Tools(this);
-    this.ui = new UI(this); this.say = new Say(this); this.combos = new Combos(this); this.trials = new Trials(this); this.arcade = new Arcade(this); this.quests = new Quests(this); this.stickers = new Stickers(this);
+    this.ui = new UI(this); this.say = new Say(this); this.combos = new Combos(this); this.trials = new Trials(this); this.arcade = new Arcade(this); this.quests = new Quests(this); this.stickers = new Stickers(this); this.hub = new Hub(this);
     { const sfx = this.audio.sfx.bind(this.audio); this.audio.sfx = (n) => { Haptics.sfx(n); return sfx(n); }; const bolt = this.weather.bolt.bind(this.weather); this.weather.bolt = (...a) => { Haptics.sfx('bolt'); return bolt(...a); }; } this.narr = new Narrative(this); this.puzzles = { onJar: () => this.narr.onJar(), onGrab: (c) => this.narr.onGrab(c) }; this.story = { onToolFirstUse: () => {} };
     this.world.fenCloud.owner = this.companion; this.narr.init(); this.weather.keep = this.weather.reactives.filter((r) => !worldR.has(r)); this.trials.setup(); this.quests.setup(); this.arcade.setup(); this.ui.setTool(0);
     this.setRestore(this.narr.flags.freed ? 1 : this.narr.flags.melted ? 0.5 : this.narr.flags.p1 ? 0.2 : 0, true);
@@ -132,7 +133,7 @@ export class Game {
     if (this.state !== 'play') return; if (Math.hypot(npc.pos.x - this.player.pos.x, npc.pos.z - this.player.pos.z) > 9) { this.say.juno('Let me get closer first!'); return; }
     if (this.quests.talk(npc.id)) return; const lines = this.narr.npcLines?.(npc); if (!lines || !lines.length) return; npc.react = 6; this.dialogue(lines, { shot: true, onEnd: () => (npc.react = 0) });
   }
-  interact() { const p = this.player, c = this.companion; if (this.state !== 'play') return; { const dF = Math.hypot(p.pos.x - c.pos.x, p.pos.z - c.pos.z), dS = this.trials.stonePos ? Math.hypot(p.pos.x - this.trials.stonePos.x, p.pos.z - this.trials.stonePos.z) : 1e9, dB = this.arcade.pos ? Math.hypot(p.pos.x - this.arcade.pos.x, p.pos.z - this.arcade.pos.z) : 1e9; if (dF < 3 && dF < dS && dF < dB && this.quests.available('fen') && this.quests.talk('fen')) return; } /* standing next to Fen with a quest beats a nearby stone/booth */ const dA = this.arcade.pos ? Math.hypot(p.pos.x - this.arcade.pos.x, p.pos.z - this.arcade.pos.z) : 1e9, dT = this.trials.stonePos ? Math.hypot(p.pos.x - this.trials.stonePos.x, p.pos.z - this.trials.stonePos.z) : 1e9; if (dA < dT && this.arcade.interact()) return; if (this.trials.interact()) return; if (this.arcade.interact()) return; if (this.narr.onInteract?.()) return; const nn = (this.world.npcs || []).reduce((b, n) => { const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); return d < 4.2 && (!b || d < b.d) ? { n, d } : b; }, null); if (nn) { this.talkNPC(nn.n); return; } const jd = Math.hypot(p.pos.x - this.world.jarPos.x, p.pos.z - this.world.jarPos.z); if (jd < 9 && this.narr.flags.visitedD) { this.narr.onJar(); return; } if (Math.hypot(p.pos.x - c.pos.x, p.pos.z - c.pos.z) < 6) { if (!this.quests.talk('fen')) this.say.onFen(); } }
+  interact() { const p = this.player, c = this.companion; if (this.state !== 'play') return; if (this.hub?.interact()) return; { const dF = Math.hypot(p.pos.x - c.pos.x, p.pos.z - c.pos.z), dS = this.trials.stonePos ? Math.hypot(p.pos.x - this.trials.stonePos.x, p.pos.z - this.trials.stonePos.z) : 1e9, dB = this.arcade.pos ? Math.hypot(p.pos.x - this.arcade.pos.x, p.pos.z - this.arcade.pos.z) : 1e9; if (dF < 3 && dF < dS && dF < dB && this.quests.available('fen') && this.quests.talk('fen')) return; } /* standing next to Fen with a quest beats a nearby stone/booth */ const dA = this.arcade.pos ? Math.hypot(p.pos.x - this.arcade.pos.x, p.pos.z - this.arcade.pos.z) : 1e9, dT = this.trials.stonePos ? Math.hypot(p.pos.x - this.trials.stonePos.x, p.pos.z - this.trials.stonePos.z) : 1e9; if (dA < dT && this.arcade.interact()) return; if (this.trials.interact()) return; if (this.arcade.interact()) return; if (this.narr.onInteract?.()) return; const nn = (this.world.npcs || []).reduce((b, n) => { const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); return d < 4.2 && (!b || d < b.d) ? { n, d } : b; }, null); if (nn) { this.talkNPC(nn.n); return; } const jd = Math.hypot(p.pos.x - this.world.jarPos.x, p.pos.z - this.world.jarPos.z); if (jd < 9 && this.narr.flags.visitedD) { this.narr.onJar(); return; } if (Math.hypot(p.pos.x - c.pos.x, p.pos.z - c.pos.z) < 6) { if (!this.quests.talk('fen')) this.say.onFen(); } }
   begin(newGame) {
     if (!newGame) { if (this.begun) return; this.begun = true; document.activeElement?.blur?.(); }
     this.audio.start(); this.audio.setMuted(this.audio.muted);
@@ -164,7 +165,7 @@ export class Game {
     this.player.update(dt, t, input, this.rig.yaw);
     this.companion.update(dt, t, this.player);
     const env = this.cloudEnv(); this.weather.clouds.forEach((c) => c.update(dt, t, env));
-    this.weather.update(dt, t, this.camera.position); this.world.update(dt, t); this.narr.update(dt, t); this.combos.update(dt); this.trials.update(dt, t); this.quests.update(dt, t); this.arcade.update(dt, t); this.reactToWeather(dt);
+    this.weather.update(dt, t, this.camera.position); this.world.update(dt, t); this.narr.update(dt, t); this.combos.update(dt); this.trials.update(dt, t); this.quests.update(dt, t); this.arcade.update(dt, t); this.hub?.update(); this.reactToWeather(dt);
     this.opening?.update(dt);
     // camera
     if (this.state === 'dialogue' || this.cinematic) { input.orbit.set(0, 0); }
@@ -207,7 +208,7 @@ export class Game {
   sim(sec, dt = 1 / 30) { for (let t = 0; t < sec; t += dt) { this.update(dt); this.input.endFrame(); } }
   frame(dtReal) {
     const dt = Math.min(Math.max(dtReal, 0), 0.05);
-    if (!this.paused && !this.arcadeOpen) this.update(dt); else this.input.endFrame();
+    if (!this.paused && !this.arcadeOpen && !this.benchOpen) this.update(dt); else this.input.endFrame();
     if (!this.noRender && !this.arcadeOpen) this.draw();
     this.input.endFrame();
     // adaptive resolution

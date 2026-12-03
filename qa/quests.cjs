@@ -12,7 +12,7 @@ const { sleep, launch, check, results, shot } = require('./lib.cjs');
   const st = (id) => ev((id) => (__game.quests.data[id] || null), id);
   const solve = async (id) => { const info = await ev((id) => { const g = __game; return g.quests.targets.filter((t) => t.q.id === id).map((t) => ({ p: t.pos.toArray(), k: t.kind })); }, id);
     for (let i = 0; i < info.length; i++) { const { p, k } = info[i];
-      await ev(([p, k]) => { const g = __game, T = g.tools, V = g.camera.position.constructor; let sx = p[0] + 3.5, sz = p[2] + 1.5;
+      await ev(([p, k]) => { const g = __game, T = g.tools, V = g.camera.position.constructor; const gv = g.quests.giverObj(g.quests.targets.find((t) => t.pos.x === p[0] && t.pos.z === p[2]).q).pos, dd = Math.hypot(gv.x - p[0], gv.z - p[2]) || 1; let sx = p[0] + (gv.x - p[0]) / dd * 3.2, sz = p[2] + (gv.z - p[2]) / dd * 3.2;
         if (k === 'sun') { const m = g.world.mirrors[0]; sx = m.pos.x + 2; sz = m.pos.z + 2; }
         g.player.pos.set(sx, g.terrain.topAt(sx, sz) + 0.05, sz); g.player.vel.set(0, 0, 0);
         if (k === 'rain' || k === 'snow' || k === 'charge') { if (!T.held) { const c = g.weather.clouds.filter((c) => !c.fixed && (k !== 'rain' || true)).sort((a, b) => a.pos.distanceTo(g.player.pos) - b.pos.distanceTo(g.player.pos))[0]; T.grab(c); } T.held.moisture = 1; T.held.pos.set(p[0], p[1] + 4.5, p[2]); }

@@ -14,9 +14,6 @@ export const UPGRADES = {
 };
 const MEDAL_SPARKS = { bronze: 1, silver: 2, gold: 3 };
 
-/** sanitise a saved upgrades object: {tool: 1|2}, unknown keys and bad values dropped */
-export function cleanUpgrades(u) { const r = {}; if (u && typeof u === 'object' && !Array.isArray(u)) for (const k of TOOL_IDS) { const v = Math.floor(+u[k] || 0); if (v > 0) r[k] = Math.min(2, v); } return r; }
-
 export const Upgrades = {
   level(tool) { return (Progress.data.upgrades || {})[tool] || 0; },
   /** where the Sparks come from (shown on the bench) */
