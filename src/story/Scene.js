@@ -96,7 +96,7 @@ export class StoryScene {
     try { for (const o of this.objs) o.parent?.remove(o); for (const d of this.disp) d.dispose?.(); } catch (e) { console.error(e); }
     const P = this.prev; g.cinematic = false; g.state = 'play'; g.player.locked = false; g.player.facing = null; g.companion.holdPos = P.hold;
     g.rig.setShot(null); g.shotT = 0; g.rig.fov = P.fov; if (g.storyScene === this) g.storyScene = null; g.storyResult = (this.opts.kind || 'scene') + ':' + (this.skipped ? 'skipped' : 'played');
-    document.body.classList.remove('story-scene'); const el = this.el; requestAnimationFrame(() => el?.querySelector('.st-curtain')?.classList.remove('on')); setTimeout(() => el?.remove(), 700);
+    document.body.classList.remove('story-scene'); const el = this.el; if (el?.contains(document.activeElement) || document.activeElement?.tagName === 'BUTTON') document.activeElement.blur?.(); requestAnimationFrame(() => el?.querySelector('.st-curtain')?.classList.remove('on')); setTimeout(() => el?.remove(), 700);
     const cb = this.onDone; this.onDone = null; try { cb?.(); } catch (e) { console.error(e); }
   }
 }

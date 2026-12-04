@@ -101,7 +101,7 @@ export class Quests {
   clear() { for (const t of this.targets) t.dispose(); this.targets = []; for (const { mk } of this.markers.values()) { this.game.scene.remove(mk); mk.traverse((o) => o.geometry?.dispose()); } this.markers.clear(); }
   spawn(q) {
     const g = this.game, giver = this.giverObj(q), T = g.terrain, got = []; let c = giver.home || giver.pos;
-    if (q.kind === 'sun' && g.world.mirrors?.length) c = g.world.mirrors.reduce((b, m) => (b && b.pos.distanceTo(c) < m.pos.distanceTo(c) ? b : m)).pos; /* sunlight only comes from a mirror: put the target within its reach */ let seed = q.id.length * 7.3;
+    if (q.kind === 'sun' && g.world.mirrors?.length) c = (g.world.mirror || g.world.mirrors[0]).pos; /* the chapter's own mirror (not one on a locked challenge island) */ /* sunlight only comes from a mirror: put the target within its reach */ let seed = q.id.length * 7.3;
     for (let tries = 0; tries < 400 && got.length < q.n; tries++) { seed += 1.618; const a = (seed * 2.399) % TAU, d = 4 + ((seed * 3.7) % 7), x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d, y = T.topAt(x, z);
       if (!(y > -50) || Math.abs(y - c.y) > 2.5) continue; if ([0, 1, 2, 3, 4, 5].some((k) => !(Math.abs(T.topAt(x + Math.cos(k * 1.047) * 3.5, z + Math.sin(k * 1.047) * 3.5) - y) < 1.5))) continue; /* solid, level ground all around: never at the island edge */ if (T.colliders.some((cc) => cc.enabled !== false && Math.hypot(cc.x - x, cc.z - z) < cc.r + 1.3)) continue; if (got.some((p) => Math.hypot(p.x - x, p.z - z) < 3)) continue;
       if ((g.world.npcs || []).some((n) => Math.hypot(n.pos.x - x, n.pos.z - z) < 2)) continue; got.push(new THREE.Vector3(x, y, z)); }

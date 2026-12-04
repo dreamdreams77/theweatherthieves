@@ -99,7 +99,7 @@ export class Extras {
     for (let k = 0; k < 40; k++) {
       const a = ang + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.09, dx = Math.cos(a), dz = Math.sin(a), E = w.edge(I, I.x + dx * 300, I.z + dz * 300);
       const P = V3(E.x - dx * 3.6 - dz * 3.2, 0, E.z - dz * 3.6 + dx * 3.2), H = V3(E.x - dx * 1.4, 0, E.z - dz * 1.4); first ??= { a, E, P };
-      const ok = flat(P.x, P.z) && flat(H.x, H.z) && clear(P.x, P.z, 2.6) && clear(H.x, H.z, 2.0) && Math.hypot(P.x - sp[0], P.z - sp[1]) > 12 && !(w.npcs || []).some((n) => Math.hypot(n.pos.x - P.x, n.pos.z - P.z) < 6) && !(w.glints || []).some((q) => Math.hypot(q.pos.x - P.x, q.pos.z - P.z) < 3.5);
+      const ok = flat(P.x, P.z) && flat(H.x, H.z) && clear(P.x, P.z, 2.6) && clear(H.x, H.z, 2.0) && Math.hypot(P.x - sp[0], P.z - sp[1]) > 12 && !(w.npcs || []).some((n) => Math.hypot(n.pos.x - P.x, n.pos.z - P.z) < 12 || Math.hypot(n.pos.x - E.x, n.pos.z - E.z) < 12) /* side-quest targets spawn 4-11 m around NPC homes */ && !(w.glints || []).some((q) => Math.hypot(q.pos.x - P.x, q.pos.z - P.z) < 3.5);
       if (ok) { P.y = I.heightAt(P.x, P.z); return { a, E, P }; }
     }
     first.P.y = I.heightAt(first.P.x, first.P.z); if (first.P.y === -Infinity) first.P.copy(first.E); return first;
@@ -241,7 +241,7 @@ export class Extras {
     if (!o.done && !this.fenSaid && o.pos.distanceTo(p) < 10) { this.fenSaid = true; g.say?.fen(this.def.combo.fen, 7000); }
   }
   updateDrip(c, dt) {
-    const g = this.game, w = g.weather, f = w.force(c.pos, 1.2), br = w.breeze, gust = Math.hypot(f.x - br.x, f.y - br.y, f.z - br.z);
+    const g = this.game, w = g.weather, br = w.breeze, gf = (p) => { const f = w.force(p, 1.5); return Math.hypot(f.x - br.x, f.y - br.y, f.z - br.z); }, gust = Math.max(gf(c.pos), gf(c.pos.clone().add(V3(0, -2.2, 0)))); // a gust aimed at the stone under him counts too
     if (gust > 3) { if (c.dripT < 0.5 && g.state === 'play' && this.cd('drip', 6)) g.ui.bark(() => c.pos.clone().add(V3(0, 1.1, 0)), 'Sniff... drip, drip, drip.', 2600, 'cloud'); c.dripT = 9; }
     c.dripT = Math.max(0, c.dripT - dt); const on = c.dripT > 0; if (on !== c.forceRain) c.face.set(on ? 'sad' : 'sleepy'); c.forceRain = on; c.moisture = 1;
   }

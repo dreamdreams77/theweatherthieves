@@ -132,7 +132,7 @@ export class Epilogue {
   }
   showCreditsPill(on) {
     let b = document.getElementById('epiCredits');
-    if (!on) { b?.remove(); return; }
+    if (!on) { if (b && b === document.activeElement) b.blur(); b?.remove(); return; }
     if (!b) { b = document.createElement('button'); b.id = 'epiCredits'; b.className = 'pill'; b.type = 'button'; b.innerHTML = 'Credits <b aria-hidden="true">▸</b>'; b.setAttribute('aria-label', 'Skip ahead to the final scene and credits'); document.body.appendChild(b);
       b.addEventListener('click', (e) => { e.stopPropagation(); if (this.game.state !== 'play' || this.game.ui.dlg.active) return; this.finale(); }); b.addEventListener('pointerdown', (e) => e.stopPropagation()); }
   }

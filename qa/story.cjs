@@ -101,7 +101,7 @@ const URL_STORY = BASE + (BASE.includes('?') ? '&' : '?') + 'story=1';
   await page.keyboard.press('Escape'); await waitNoScene(page); await sleep(400);
   const rp = await page.evaluate(() => ({ phase: __game.epilogue.phase, paused: __game.paused, npcs: __game.world.npcs.length, state: __game.state }));
   check('replay: Esc skips the cinematic (no pause menu), friends not duplicated', rp.phase === 'hello' && !rp.paused && rp.npcs <= 10 && rp.state === 'play', JSON.stringify(rp));
-  await page.click('#epiCredits'); await flushDlg(page); await waitScene(page, 'credits', 5000); await page.keyboard.press('Enter'); await waitNoScene(page); await sleep(400);
+  await page.click('#epiCredits'); await flushDlg(page); await waitScene(page, 'credits', 5000); await page.waitForFunction(() => __game.storyScene && __game.storyScene.t > 0.5, null, { timeout: 10000 }); await page.keyboard.press('Enter'); await waitNoScene(page); await sleep(400);
   check('replay ends in free play again', await page.evaluate(() => __game.state === 'play' && __game.epilogue.phase === 'free' && !__game.player.locked));
   allLogs.push(...logs); await browser.close();
 
