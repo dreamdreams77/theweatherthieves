@@ -68,7 +68,7 @@ async function seed(page, save) { await page.evaluate(([k, s]) => { localStorage
   await press('Escape'); await sleep(200); check('Esc closes the bench and play resumes', await ev(() => document.getElementById('bench').classList.contains('hidden') && !__game.hub.open && !__game.paused));
 
   // ---- 4. the mechanics really changed
-  await sleep(300); const fp1 = await ev(() => __game.tools.held?.footprint); check('Rain 1: carried cloud rains on a 12% wider footprint', fp1 / fp0 > 1.1 && fp1 / fp0 < 1.14, (fp1 / fp0).toFixed(3) + ' ' + JSON.stringify(await ev(() => { const c = __game.tools.held; return c && { id: c.id, held: c.held, fpMul: c.fpMul, st: c.stretch, fx: __game.hub.fx.foot, state: __game.state, bench: __game.benchOpen, paused: __game.paused }; })));
+  await page.waitForFunction(() => __game.tools.held?.fpMul !== 1, null, { timeout: 5000 }).catch(() => {}); const fp1 = await ev(() => __game.tools.held?.footprint); check('Rain 1: carried cloud rains on a 12% wider footprint', fp1 / fp0 > 1.1 && fp1 / fp0 < 1.14, (fp1 / fp0).toFixed(3) + ' ' + JSON.stringify(await ev(() => { const c = __game.tools.held; return c && { id: c.id, held: c.held, fpMul: c.fpMul, st: c.stretch, fx: __game.hub.fx.foot, state: __game.state, bench: __game.benchOpen, paused: __game.paused }; })));
   check('Cloud 1: carry reach 30 m', await ev(() => __game.hub.fx.reach === 4));
   for (let i = 0; i < 4 && (await S()).held; i++) { await page.mouse.move(640, 600); await sleep(100); await page.mouse.down(); await sleep(70); await page.mouse.up(); await sleep(300); }
   const f1 = await holdTool('Digit5', frostReach); const w1 = await holdTool('Digit3', gust);
