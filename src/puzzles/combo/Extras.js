@@ -95,13 +95,15 @@ export class Extras {
     const g = this.game, w = g.world, T = g.terrain, sp = w.spawn || [3, 8];
     const clear = (x, z, r) => !T.colliders.some((c) => c.enabled !== false && Math.hypot(c.x - x, c.z - z) < c.r + r);
     const flat = (x, z) => { const h = I.heightAt(x, z); return h > -Infinity && T.topAt(x, z) - h < 0.3; };
-    let first = null;
-    for (let k = 0; k < 40; k++) {
+    let first = null, best = null;
+    for (let k = 0; k < 70; k++) {
       const a = ang + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.09, dx = Math.cos(a), dz = Math.sin(a), E = w.edge(I, I.x + dx * 300, I.z + dz * 300);
       const P = V3(E.x - dx * 3.6 - dz * 3.2, 0, E.z - dz * 3.6 + dx * 3.2), H = V3(E.x - dx * 1.4, 0, E.z - dz * 1.4); first ??= { a, E, P };
-      const ok = flat(P.x, P.z) && flat(H.x, H.z) && clear(P.x, P.z, 2.6) && clear(H.x, H.z, 2.0) && Math.hypot(P.x - sp[0], P.z - sp[1]) > 12 && !(w.npcs || []).some((n) => Math.hypot(n.pos.x - P.x, n.pos.z - P.z) < 12 || Math.hypot(n.pos.x - E.x, n.pos.z - E.z) < 12) /* side-quest targets spawn 4-11 m around NPC homes */ && !(w.glints || []).some((q) => Math.hypot(q.pos.x - P.x, q.pos.z - P.z) < 3.5);
-      if (ok) { P.y = I.heightAt(P.x, P.z); return { a, E, P }; }
+      const ok = flat(P.x, P.z) && flat(H.x, H.z) && clear(P.x, P.z, 2.6) && clear(H.x, H.z, 2.0) && Math.hypot(P.x - sp[0], P.z - sp[1]) > 12 && !(w.glints || []).some((q) => Math.hypot(q.pos.x - P.x, q.pos.z - P.z) < 3.5);
+      // side-quest targets spawn 4-11 m around NPC homes: among the free spots keep the one farthest from any NPC (12 m is plenty)
+      if (ok) { const nd = Math.min(12, ...(w.npcs || []).map((n) => Math.min(Math.hypot(n.pos.x - P.x, n.pos.z - P.z), Math.hypot(n.pos.x - E.x, n.pos.z - E.z)))); if (!best || nd > best.nd + 0.5) best = { a, E, P, nd }; if (nd >= 12) break; }
     }
+    if (best) { best.P.y = I.heightAt(best.P.x, best.P.z); return best; }
     first.P.y = I.heightAt(first.P.x, first.P.z); if (first.P.y === -Infinity) first.P.copy(first.E); return first;
   }
   sign(i, x, z, yaw, text) { const s = this.place(Props.signpost(), i, x, z, yaw); this.game.terrain.addCollider({ x, z, r: 0.25 }); this.signs.push({ pos: s.position.clone().add(V3(0, 2.2, 0)), text }); }
