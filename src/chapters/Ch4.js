@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MEMORY_DB } from '../ui/memories.js';
 import { Island } from '../world/Island.js';
 import { ChapterBase } from '../world/ChapterBase.js';
 import { DiscSurface } from '../world/Terrain.js';
@@ -166,7 +167,7 @@ export class FactoryNarr extends ChapterNarr {
     for (let i = 0; i < 5; i++) setTimeout(() => g.weather.bolt(new THREE.Vector3(w.jarPos.x + (Math.random() - 0.5) * 10, 24, w.jarPos.z - 4), new THREE.Vector3(w.jarPos.x + (Math.random() - 0.5) * 10, 3, w.jarPos.z - 4), 0xfff0a0), i * 400); this.memory('c4e');
     g.shot({ pos: w.jarPos.clone().add(new THREE.Vector3(-11, 7, 12)), look: w.jarPos.clone().add(new THREE.Vector3(0, 5, 0)) }, 30);
     setTimeout(() => this.game.narr === this && this.say(FINALE4,
-      { onEnd: () => { g.shot(null); Progress.complete(4); this.save(); g.ui.showEnd(`Weather memories: ${Progress.data.memories.length} / 20 — thank you for playing`, 4); } }), 2600);
+      { onEnd: () => { g.shot(null); Progress.complete(4); this.save(); g.ui.showEnd(`Weather memories: ${Progress.data.memories.length} / ${Object.keys(MEMORY_DB).length} — thank you for playing`, 4); } }), 2600);
   }
   npcLines(npc) { return super.npcLines(npc); }
 }

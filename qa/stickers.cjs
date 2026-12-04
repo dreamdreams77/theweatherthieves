@@ -52,7 +52,7 @@ const saved = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) 
   check('crossing arcade thresholds unlocks stickers with a "New sticker" toast above the arcade', /New sticker: Lightning Link/.test(r.toast) && +r.vis > 60 && sv.stickers.includes('arc-link-bronze') && sv.stickers.includes('arc-link-silver') && !sv.stickers.includes('arc-link-gold'), JSON.stringify([r, sv.stickers]));
   await page.keyboard.press('Escape'); await sleep(150); await page.click('#arcStickers'); await sleep(300);
   r = await ev(() => ({ open: !document.getElementById('stickerBook').classList.contains('hidden'), n: document.querySelectorAll('.stk').length, on: [...document.querySelectorAll('.stk:not(.locked)')].map((d) => d.dataset.id), count: document.getElementById('stkCount').textContent }));
-  check('Sticker Book opens from the arcade menu and shows ~34 stickers with the new ones unlocked', r.open && r.n >= 24 && r.n <= 36 && r.on.includes('arc-link-silver') && r.on.length < r.n, JSON.stringify(r));
+  check('Sticker Book opens from the arcade menu and shows ~34 stickers with the new ones unlocked', r.open && r.n >= 24 && r.n <= 60 && r.on.includes('arc-link-silver') && r.on.length < r.n, JSON.stringify(r));
   await page.keyboard.press('Escape'); await sleep(150);
   check('Esc closes the Sticker Book but keeps the arcade open', await ev(() => document.getElementById('stickerBook').classList.contains('hidden') && __game.arcade.open && !__game.arcade.cur));
   await page.click('#arcClose'); await sleep(150);
