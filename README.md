@@ -33,6 +33,10 @@ Deployed to GitHub Pages by `.github/workflows/pages.yml` on every push to `main
 Tools: **Cloud** picks up any cloud (click again to drop) · **Rain** rains from the cloud you carry · **Wind** blows a gust at the cursor · **Sun** aims a mirror's beam · **Frost** freezes whatever you breathe on — or, while carrying a cloud, makes it **snow**. A squashed cloud builds an electric **charge**.
 
 ## Extras
+- **Side quests**: 10 weather favours for the cast (a “!” marks who needs help): Fen’s window boxes, Granny’s hot pie, the festival kites, Tock’s bells and frozen gear, the twins’ snowman, Flicker’s ice samples and storm lamps, Gus’s jammed fans and more. Tracked under the objective and in the pause menu.
+- **Weather Garden & Tinker Bench**: a garden island off the home island lights up as each weather returns; the bench spends Sparks (from memories, chapters and trial medals) on two upgrades per tool (also in the pause menu).
+- **Combo puzzles & challenge islands**: each chapter has a puzzle only a weather combination can solve (sunshower beanstalk, hail bell, rime steps, thunder jukebox) and an optional challenge island with a harder multi-step puzzle.
+- **Story**: clues after every chapter (a watcher on a kite, a note signed “W.”, a scrap of kite-cape), Wren’s reveal and motive, Fen’s own story, and an epilogue that returns the weather home, ending in free play.
 - **Weather Trials**: a glowing stone near each chapter's start runs a timed challenge (Bloom Rush, Pinwheel Parade, Freeze Frame, Spark Chase). Gold / silver / bronze medals and best times appear in the pause menu.
 - **Opening scene**: a skippable 20-second clay cinematic of the weather being stolen, on a new game (replay it from the pause menu).
 - **Puffkin Arcade**: a striped booth in every chapter (or *Play mini games* in the pause menu) with six clay-style mini games: **Drizzle Dash** (catch rain, dodge hail), **Gust Glide** (one-tap gusts through a storm), **Weather Pairs** (memory match), **Rainbow Rhythm**, **Snowball Stack** and **Lightning Link**. Keyboard, mouse and touch; best scores and medals are saved.
@@ -67,6 +71,7 @@ node qa/pwa.cjs           # install manifest + icons, offline service worker (bo
 node qa/opening.cjs       # opening cinematic: plays once, skip, no replay on Continue
 node qa/stickers.cjs      # new arcade games + sticker book unlocks
 node qa/touch2.cjs / touch3.cjs / touch4.cjs   # chapters 2-4 start to finish with REAL TOUCH ONLY (joystick, camera drags, buttons)
+node qa/quests.cjs / hub.cjs / story.cjs / combos.cjs / combos-touch.cjs   # side quests, garden + upgrades, story scenes, combo puzzles + challenge islands
 node qa/allshots.cjs      # screenshots of every chapter
 ```
 `?norender=1` skips drawing so the headless (software-GL) browser can play in real time; `__game.renderOnce()` takes pictures.
