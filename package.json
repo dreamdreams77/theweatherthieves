@@ -9,6 +9,10 @@
     "build": "vite build",
     "preview": "vite preview --host"
   },
-  "dependencies": { "three": "0.170.0" },
-  "devDependencies": { "vite": "^5.4.0" }
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.4.6"
+  }
 }
