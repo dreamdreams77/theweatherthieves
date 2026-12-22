@@ -6,7 +6,7 @@ import { clamp, smoothstep } from '../core/Utils.js';
 
 /**
  * Short end-of-chapter beats (chapters 1-3), played between the finale dialogue and the end card. Each one builds toward the
- * chapter 4 reveal without naming the thief: a kite-rider watching from afar (1), a note in a jar signed "W." (2), and small
+ * chapter 4 reveal without naming the thief: a kite-rider watching from afar (1), a note in a jar signed "O." (2), and small
  * footprints ending at a scrap of patched kite-cape that Fen recognises (3). All use the shared StoryScene machinery.
  */
 const UP = new THREE.Vector3(0, 1, 0), _v = new THREE.Vector3();
@@ -52,7 +52,7 @@ export class EndBeat1 extends EndBeat {
   }
 }
 
-/** Chapter 2: a little jar on the fountain's rim, holding a polite note signed "W." */
+/** Chapter 2: a little jar on the fountain's rim, holding a polite note signed "O." */
 export class EndBeat2 extends EndBeat {
   constructor(game, opts) { const B = END_BEATS[2]; super(game, { kind: 'end2', label: 'Chapter 2 ending scene', dur: 16.6, caps: B.caps, title: B.title, ...opts }); }
   build() {

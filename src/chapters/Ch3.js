@@ -122,7 +122,7 @@ export class ForestWorld extends ChapterBase {
     const add = (id, x, z, route, extra) => { const n = makeNPC(id, this.terrain, x, z, route, extra); n.addTo(this.scene); n.onSay = (nn, text) => this.game.ui.bark(() => nn.headWorld(1.7), text, 2800, 'pk'); this.weather.register(n); this.npcs.push(n); return n; };
     this.bramble = add('bramble', 8, 2, [{ x: 8, z: 2, wait: 2, say: 'Snow! Snow! SNOW!' }, { x: 12, z: 8, wait: 2, anim: 'cheer' }]); this.burr = add('burr', 9.6, 3, [{ x: 9.6, z: 3, wait: 3, say: 'It is in my socks.' }, { x: 13, z: 9, wait: 3 }]);
     this.flicker = add('flicker', -10, 8.5, [{ x: -10, z: 8.5, wait: 5, say: 'Eek... luminous concern.' }, { x: -8, z: 12, wait: 5, anim: 'shrug' }]); this.granny = add('granny', -4, -6, [{ x: -4, z: -6, wait: 8, anim: 'shrug' }, { x: -6, z: -4, wait: 9, say: 'Warm springs, dears. Follow the steam.' }]); this.granny.speed = 0.5;
-    this.wren = add('wren', 28, -50, [], { noFlee: true }); this.wren.root.visible = false;
+    this.ophelia = add('ophelia', 28, -50, [], { noFlee: true }); this.ophelia.root.visible = false;
   }
   clouds() {
     const { scene, weather, q } = this; const mk = (o) => weather.addCloud(new Cloud({ ...o, scene, quality: q }));
@@ -180,7 +180,7 @@ export class ForestNarr extends ChapterNarr {
   }
   freeSpirit() {
     const g = this.game, w = g.world; this.flags.freedSpirit = true; w.jarOpen = true; w.lid.userData.v = 8; w.spirit.face.set('happy'); g.weather.burst(w.spirit.group.getWorldPosition(new THREE.Vector3()), 0xe0f0ff, 70, 7, 2); g.audio.sfx('finale'); g.shake(0.2); g.setRestore(0.85); g.weather.ambient = 'snow';
-    g.shot({ pos: w.jarPos.clone().add(new THREE.Vector3(-9, 6, 9)), look: w.jarPos.clone().add(new THREE.Vector3(0, 4, 0)) }, 12); w.wren.root.visible = true; w.wren.place(26, -41);
+    g.shot({ pos: w.jarPos.clone().add(new THREE.Vector3(-9, 6, 9)), look: w.jarPos.clone().add(new THREE.Vector3(0, 4, 0)) }, 12); w.ophelia.root.visible = true; w.ophelia.place(26, -41);
     setTimeout(() => this.game.narr === this && this.say([{ who: 'narrator', text: 'The Quiet drifted out of its jar — and the forest remembered how to snow, gently, all at once.' },
       { who: 'bramble', ex: 'excited', text: 'It is not snow, it is cloud confetti! ...Burr, say it!' }, { who: 'burr', ex: 'happy', text: 'It is cloud confetti. Fine. It is lovely cloud confetti.' },
       { who: 'granny', ex: 'happy', text: 'Weather is borrowed, dears. Even grief. Especially grief.' }, { who: 'flicker', ex: 'worried', text: 'Take my Factory notes — lightning rods charge best when a cloud is squashed. Gently! And... the thief is small.' },

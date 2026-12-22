@@ -106,7 +106,7 @@ export class FactoryWorld extends ChapterBase {
   cast() {
     const add = (id, x, z, route, extra) => { const n = makeNPC(id, this.terrain, x, z, route, extra); n.addTo(this.scene); n.onSay = (nn, text) => this.game.ui.bark(() => nn.headWorld(1.7), text, 2800, 'pk'); this.weather.register(n); this.npcs.push(n); return n; };
     this.gus = add('gus', -4, 12, [{ x: -4, z: 12, wait: 5, anim: 'point', say: 'CLEARING MY THROAT!' }, { x: 3, z: 14, wait: 4, anim: 'nod' }]); this.flicker = add('flicker', 8, 12, [{ x: 8, z: 12, wait: 4, say: 'Is that thunder? ...I am not afraid.' }, { x: 12, z: 10, wait: 5, anim: 'shrug' }]); this.tock = add('tock', 3, 18, [], { spin: true });
-    this.wren = add('wren', 0, -17, [], { noFlee: true }); this.wren.root.visible = false;
+    this.ophelia = add('ophelia', 0, -17, [], { noFlee: true }); this.ophelia.root.visible = false;
   }
   clouds() {
     const { scene, weather, q } = this; const mk = (o) => weather.addCloud(new Cloud({ ...o, scene, quality: q }));
@@ -138,7 +138,7 @@ export class FactoryNarr extends ChapterNarr {
   applySaved() {
     const f = this.flags, w = this.game.world; for (const id of f.rodsLatched || []) { const r = w.rods.find((x) => x.id === id); if (r) r.latched = true; }
     for (const b of w.babies) if (b.rod.latched) { b.fixed = false; b.face.set('happy'); b.drift.set(0.15, 0.02, 0.1); }
-    if (f.door) { w.doorOpen = true; w.doorCol.forEach((c) => (c.enabled = false)); w.door.position.y -= 7; this.game.setRestore(0.5, true); } if (f.revealed) w.wren.root.visible = true;
+    if (f.door) { w.doorOpen = true; w.doorCol.forEach((c) => (c.enabled = false)); w.door.position.y -= 7; this.game.setRestore(0.5, true); } if (f.revealed) w.ophelia.root.visible = true;
     if (f.freed) { w.jarOpen = true; w.lid.position.y = 40; this.game.setRestore(1, true); }
   }
   begin() { if (this.flags.intro) return; this.flags.intro = true; this.say([
@@ -148,7 +148,7 @@ export class FactoryNarr extends ChapterNarr {
     { who: 'fen', ex: 'worried', text: 'Lightning. From a cloud. That we have to carry. With a mouse.' },
     { who: 'juno', ex: 'excited', text: 'Squash a cloud until it crackles, then park it over a copper rod! Three rods, three charges!' }]); }
   openDoor() { const g = this.game, w = g.world; if (this.flags.door) return; this.flags.door = true; w.doorOpen = true; w.doorCol.forEach((c) => (c.enabled = false)); g.audio.sfx('finale'); g.shake(0.6); g.setRestore(0.5); g.weather.bolt(new THREE.Vector3(0, 30, -12), new THREE.Vector3(0, 6, -12)); this.save();
-    setTimeout(() => { if (this.game.narr !== this) return; w.wren.root.visible = true; playReveal(this.game, () => { if (this.game.narr === this) this.say(REVEAL, { onEnd: () => { this.flags.revealed = true; this.save(); } }); }); }, 1800); } // story: src/story/Reveal.js + lines.js
+    setTimeout(() => { if (this.game.narr !== this) return; w.ophelia.root.visible = true; playReveal(this.game, () => { if (this.game.narr === this) this.say(REVEAL, { onEnd: () => { this.flags.revealed = true; this.save(); } }); }); }, 1800); } // story: src/story/Reveal.js + lines.js
   update(dt, t) {
     this.updateCommon(dt, t); const g = this.game, w = g.world, f = this.flags, p = g.player;
     // hidden combo: charged cloud + rain + gust together = Disco Storm
@@ -157,7 +157,7 @@ export class FactoryNarr extends ChapterNarr {
     // rainbow = mirror beam passing through a rain column near the jar
     let rb = false; if (f.revealed && !f.freed) for (const b of g.weather.beams) { if (b.power < 0.5) continue; for (const c of g.weather.clouds) { if (c.raining < 0.5 || c.precip === 'snow') continue; { const tt = clamp(new THREE.Vector3().subVectors(c.pos, b.o).dot(b.d), 0, b.len), pt = b.o.clone().addScaledVector(b.d, tt); if (pt.y < c.pos.y && pt.y > c.pos.y - 14 && Math.hypot(pt.x - c.pos.x, pt.z - c.pos.z) < c.footprint) { rb = true; } } if (rb) break; } if (rb) break; }
     if (rb) { this.rbT += dt; if (this.rbT > 2.2) this.finishGame(); } else this.rbT = Math.max(0, this.rbT - dt * 0.5); f.rainbow = Math.min(1, this.rbT / 2.2);
-    if (f.revealed && !f.freed && !this.coaxed) { this.coaxed = true; g.ui.toast('Wren holds the jar still. Make sunshine and rain meet: mirror (Sun 4) + a raining cloud (Rain 2).', 8000); }
+    if (f.revealed && !f.freed && !this.coaxed) { this.coaxed = true; g.ui.toast('Ophelia holds the jar still. Make sunshine and rain meet: mirror (Sun 4) + a raining cloud (Rain 2).', 8000); }
     const st = f.latched < 3 ? 'rods' : !f.revealed ? 'door' : !f.freed ? 'jar' : 'done'; if (st !== this.step) { this.step = st; this.stepChanged(); }
     const OBJ = { rods: 'Charge the three copper rods with a squashed storm cloud', door: 'The Engine Door is open — go inside', jar: 'Sunshine and rain at once: make a rainbow over the Great Jar', done: 'The weather is home!' };
     g.ui.setObjective(OBJ[st], st === 'rods' ? `${f.latched} / 3 rods · baby clouds freed: ${f.babies} / 3` : st === 'jar' ? `Rainbow ${(f.rainbow * 100) | 0}%` : '');

@@ -8,7 +8,7 @@ import './story.css';
  * a camera driven through game.rig.shot, a watchdog so nothing can ever soft-lock, and clean restore of the game state.
  * Mirrors src/story/Opening.js. Subclasses implement build(), step(t, dt) and camera(t, dt) and set this.dur.
  */
-export const WHO = { juno: ['Juno', '#ffd08a'], fen: ['Fen', '#b8c8e0'], wren: ['Wren', '#f0b898'], note: ['A note', '#f4e8c8'] };
+export const WHO = { juno: ['Juno', '#ffd08a'], fen: ['Fen', '#b8c8e0'], ophelia: ['Ophelia', '#f0b898'], note: ['A note', '#f4e8c8'] };
 
 /** should story scenes play? Headless QA (?norender=1) auto-skips them unless the URL asks with &story=1; &story=0 always skips */
 export function storyWanted(game) { const qs = new URLSearchParams(location.search); if (qs.get('story') === '0') return false; return !game?.noRender || qs.get('story') === '1'; }

@@ -21,7 +21,7 @@ const { launch, sleep, check, results } = require('./lib.cjs');
   });
   console.log(JSON.stringify(r));
   await sleep(3000); const r2 = await page.evaluate(() => { const g = __game, w = g.world, T = g.tools, V = g.camera.position.constructor, out = {}; const nd = () => { g.ui.dlg.lines = []; g.state = 'play'; g.player.locked = false; };
-    for (let i = 0; i < 40; i++) { if (g.ui.dlg.active) { g.ui.advance(); g.ui.advance(); } g.sim(0.3); } nd(); out.revealed = g.narr.flags.revealed; out.wren = w.wren.root.visible; out.doorOpen = !!w.doorOpen;
+    for (let i = 0; i < 40; i++) { if (g.ui.dlg.active) { g.ui.advance(); g.ui.advance(); } g.sim(0.3); } nd(); out.revealed = g.narr.flags.revealed; out.ophelia = w.ophelia.root.visible; out.doorOpen = !!w.doorOpen;
     const aim = (x, y, z) => { g.debugAim = { point: new V(x, y, z), hit: null, hitType: null, ground: true }; };
     // aim the mirror along the plaza, then rain across the beam
     g.player.pos.set(-6, w.F.heightAt(-6, -17), -17); g.player.vel.set(0, 0, 0); nd(); T.select(3); g.input.down = true; aim(6, w.F.heightAt(6, -19), -19); g.sim(6); g.input.down = false;
@@ -31,7 +31,7 @@ const { launch, sleep, check, results } = require('./lib.cjs');
   console.log(JSON.stringify(r3));
   check('squashed cloud charges and strikes rod A', r.rodA[0] && r.rodA[1] > 20, JSON.stringify(r.rodA)); check('lift rises with Juno aboard while powered', r.liftY > 6.5, 'y=' + r.liftY);
   check('rod B struck on the catwalk, belt powered', r.rodB[0] && r.rodB[2], JSON.stringify(r.rodB)); check('powered conveyor carries the player', r.carried > 4, 'dx=' + r.carried); check('rod C struck', r.rodC);
-  check('all three rods open the Engine Door and Wren appears', r2.revealed && r2.doorOpen && r2.wren, JSON.stringify(r2)); check('rainbow (sun beam through rain) builds up', r2.rainbow > 0.9 || r3.freed, 'rb=' + r2.rainbow + ' lit=' + r2.mirrorLit);
+  check('all three rods open the Engine Door and Ophelia appears', r2.revealed && r2.doorOpen && r2.ophelia, JSON.stringify(r2)); check('rainbow (sun beam through rain) builds up', r2.rainbow > 0.9 || r3.freed, 'rb=' + r2.rainbow + ' lit=' + r2.mirrorLit);
   check('Great Jar opens, finale plays, end card (The End)', r3.freed && r3.end && /home/i.test(r3.h1), JSON.stringify(r3)); check('no console errors', logs.length === 0, logs.slice(0, 3).join(' | '));
   const bad = results.filter((x) => !x.ok); console.log(bad.length ? 'RESULT: ' + bad.length + ' FAILED' : 'RESULT: ALL ' + results.length + ' CHECKS PASSED'); await browser.close(); process.exit(bad.length ? 1 : 0);
 })().catch((e) => { console.error('TEST CRASH', e); process.exit(2); });

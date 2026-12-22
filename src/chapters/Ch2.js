@@ -125,7 +125,7 @@ export class VillageWorld extends ChapterBase {
     this.orla = add('orla', -6, -9, [{ x: -6, z: -9, wait: 6, anim: 'nod' }, { x: -10, z: -8, wait: 5, say: 'Umbrellas! Get your umbrellas!' }]);
     this.tock = add('tock', 7.5, 0.5, [], { spin: true }); this.tock.root.scale.setScalar(1);
     this.granny = add('granny', 14, 11, [{ x: 14, z: 11, wait: 8, anim: 'shrug' }, { x: 12, z: 14, wait: 8, say: 'Gently, dears.' }]); this.granny.speed = 0.5;
-    this.wren = add('wren', 22, 8, []); this.wren.root.visible = false;
+    this.ophelia = add('ophelia', 22, 8, []); this.ophelia.root.visible = false;
     this.glints = [];
     this.glints.push(this.glint(-16 + 2.4, this.balconyPos.y + 0.9, -20 + 1, 'c2b', 'Balcony memory'));
     // garden: 3 blooms near Granny's shell patch
@@ -165,7 +165,7 @@ export class VillageWorld extends ChapterBase {
     for (const p of this.pads) p.update(dt, t);
     for (const h of this.hidden) { const c = this.fogCloudNear(h.pos); if (c && h.rev > 0.5) this.game.combos?.discover('fog'); if (h.rev > 0.95) h.found = true; h.rev = damp(h.rev, c || h.found ? 1 : 0, 3, dt); /* once fully uncovered, a hidden thing stays found */ h.group.visible = h.rev > 0.04; if (h.kind === 'glint' && h.glint.got) h.group.visible = false; h.group.scale.setScalar(Math.max(0.01, h.rev)); h.up = h.rev > 0.8; if (c && Math.random() < dt * 8) this.weather.smoke.spawn(new THREE.Vector3(h.pos.x + (Math.random() - 0.5) * 3, h.pos.y + 0.3, h.pos.z + (Math.random() - 0.5) * 3), new THREE.Vector3(0.1, 0.1, 0.1), { life: 2.5, size: 1.6, grow: 2 }); }
     for (const n of this.npcs) { n.update(dt, t, this.game.player, this.game.camera.position); if (n.spec.spin) { n.yaw += dt * (this.game.weather.force(n.pos).length() > 1 ? 4 : 0.5); n.root.rotation.y = n.yaw; } }
-    this.npcs.forEach((n) => (n.root.visible = n === this.wren ? n.root.visible : true));
+    this.npcs.forEach((n) => (n.root.visible = n === this.ophelia ? n.root.visible : true));
     // basins
     for (const b of this.basins) { b.wv.scale.y = Math.max(0.1, b.level * b.h * 8); b.wv.position.y = 0.1 + (b.level * (b.h - 0.2)) / 2; b.wv.scale.y = Math.max(0.01, b.level * (b.h - 0.2) / 0.1); b.wv.material.emissiveIntensity = b.locked ? 1.2 : 0.3; b.wv.material.color.setHex(b.locked ? 0x9fffd0 : 0x5ac0f0); if (!b.locked && b.level >= 0.999) { if (b.i === this.nextBasin) { b.locked = true; this.nextBasin++; this.game.audio.sfx('plate'); this.game.weather.burst(b.pos, 0x9fffd0, 18, 3, 1.2); this.onBasin?.(this.nextBasin); } else { this.basins.forEach((x) => { x.level = 0; x.locked = false; }); this.nextBasin = 0; this.game.audio.sfx('fall'); this.onWrongOrder?.(); break; } } }
     this.water.scale.setScalar(damp(this.water.scale.x, this.flags.valve ? 1 : 0.001, 1.5, dt)); this.hand.rotation.z -= dt * 0.3;

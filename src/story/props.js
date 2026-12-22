@@ -3,7 +3,7 @@ import { std } from '../gfx/Mat.js';
 
 /**
  * Little clay props for the story scenes. Each builder takes the scene (StoryScene) so geometry/materials are tracked and
- * disposed with it. Wren's colours: hood/coat 0x6a98b8, kite-cape 0xc86a5a with patches; the kite echoes the cape.
+ * disposed with it. Ophelia's colours: hood/coat 0x6a98b8, kite-cape 0xc86a5a with patches; the kite echoes the cape.
  */
 const CAPE = 0xc86a5a, PATCH = [0x6a98b8, 0xf4e0c8, 0xe8b04a], INK = 0x231c30;
 
