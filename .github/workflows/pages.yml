@@ -7,6 +7,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read
 concurrency:
   group: pages
   cancel-in-progress: true
@@ -30,5 +31,16 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # GitHub's built-in branch publisher ("pages build and deployment") also runs on every push and uploads the raw source.
+      # Whichever finishes last wins, so let it finish first. (Not needed once Settings > Pages > Source is "GitHub Actions".)
+      - name: Let the built-in branch publisher finish first
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          sleep 20
+          for i in $(seq 1 60); do
+            n=$(gh api "repos/${{ github.repository }}/actions/runs?per_page=20" --jq '[.workflow_runs[] | select(.name == "pages build and deployment" and .status != "completed")] | length' || echo 0)
+            [ "$n" = "0" ] && break
+            sleep 5
+          done
       - id: deployment
         uses: actions/deploy-pages@v4
