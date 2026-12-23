@@ -98,8 +98,8 @@ export class RisingFall {
     const rim = new Parts(); const rr = rng(seed + 3); for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; rim.add(softRock(0.45 + rr() * 0.3, 0), 0x8d8a96, { p: [Math.cos(a) * radius * 3.4, 0.1, Math.sin(a) * radius * 3.4], s: [1, 0.6, 1], r: [rr(), rr(), rr()], jitter: 0.3 }); }
     this.group.add(mesh(rim.merge(), vcMat({ roughness: 0.95 })));
     if (withCloud) { const cp = new Parts(); puff(cp, 0xffffff, 0, 0, 0, 9, radius * 2.8, radius * 1.9, seed + 11, 0.1); this.cloud = mesh(cp.merge(), std({ vertexColors: true, roughness: 1, emissive: 0x8a96b8, emissiveIntensity: 0.2 })); this.cloud.position.copy(this.curve.getPoint(1)).add(new THREE.Vector3(0, radius * 0.9, 0)); this.group.add(this.cloud); }
-    this.drops = new ParticlePool(scene, softIco(0.06, 0), new THREE.MeshBasicMaterial({ color: 0xcff4ff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }), quality.mobile ? 40 : 90, { fade: 'color' });
-    this.mist = new ParticlePool(scene, softIco(0.4, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, depthWrite: false }), 24, { fade: 'scale' });
+    this.drops = new ParticlePool(scene, new THREE.IcosahedronGeometry(0.06, 0), new THREE.MeshBasicMaterial({ color: 0xcff4ff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }), quality.mobile ? 40 : 90, { fade: 'color' });
+    this.mist = new ParticlePool(scene, new THREE.IcosahedronGeometry(0.4, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, depthWrite: false }), 24, { fade: 'scale' });
     this.radius = radius; this.t = 0; this.pos = new THREE.Vector3(x, y, z); this.seed = seed;
   }
   update(dt) {

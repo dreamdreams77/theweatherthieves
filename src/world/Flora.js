@@ -14,7 +14,7 @@ function bladeGeo() {
 }
 /** Clay grass: a tuft of plump, hand-rolled fingers with round tips (real volume, not flat paper leaves), shaded dark to light. */
 function tuftGeo(lite) {
-  const pos = [], col = [], nor = [], idx = [], L = lite ? 4 : 5, S = lite ? 4 : 5, K = lite ? 4 : 5, up = new THREE.Vector3(), side = new THREE.Vector3(), out = new THREE.Vector3();
+  const pos = [], col = [], nor = [], idx = [], L = lite ? 4 : 5, S = lite ? 3 : 5, K = lite ? 4 : 5, up = new THREE.Vector3(), side = new THREE.Vector3(), out = new THREE.Vector3();
   for (let l = 0; l < L; l++) {
     const a = (l / L) * TAU + (l % 2) * 0.35, ca = Math.cos(a), sa = Math.sin(a), h = 0.7 + ((l * 37) % 5) * 0.09, lean = 0.2 + (l % 3) * 0.05, o = pos.length / 3;
     for (let i = 0; i <= S; i++) {
@@ -31,7 +31,7 @@ const tuftMat = () => std({ color: 0xffffff, roughness: 0.62, vertexColors: true
 const grassMat = () => std({ color: 0xffffff, roughness: 1, side: THREE.DoubleSide }, { sway: 1, amp: 0.9 });
 /** scatter grass / flowers on an island, avoiding circles. returns {group, update?} */
 export function scatterGrass(island, q, avoid, opts = {}) {
-  const clay = Settings.data.grass !== 'classic', r = rng(island.seed * 91 + 5), area = Math.PI * island.r * island.r, N = Math.floor(area * (opts.density ?? 6) * (q.mobile ? 0.55 : 1) * (clay ? 0.27 : 1));
+  const clay = Settings.data.grass !== 'classic', r = rng(island.seed * 91 + 5), area = Math.PI * island.r * island.r, N = Math.floor(area * (opts.density ?? 6) * (q.mobile ? (clay ? 0.46 : 0.55) : 1) * (clay ? 0.27 : 1));
   const mesh_ = new THREE.InstancedMesh(clay ? tuftGeo(q.mobile) : bladeGeo(), clay ? tuftMat() : grassMat(), N), m = new THREE.Matrix4(), c = new THREE.Color(), qn = new THREE.Quaternion(), e = new THREE.Euler();
   let k = 0; const g1 = new THREE.Color(opts.a ?? 0x4f9a4c), g2 = new THREE.Color(opts.b ?? 0xa4cf62);
   for (let i = 0; i < N * 2 && k < N; i++) {

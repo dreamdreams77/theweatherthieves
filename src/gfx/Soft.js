@@ -8,7 +8,7 @@ import { isTouch } from '../core/Utils.js';
  * facet, so boxes get rounded corners, cylinders and cones get rolled rims and blunt tips, rocks and crystals become smooth
  * pebbles, and the low-poly models are welded, relaxed and subdivided. Same arguments and overall size as the originals.
  */
-const lite = typeof window !== 'undefined' && (isTouch() || Math.min(innerWidth, innerHeight) < 520);
+export const lite = typeof window !== 'undefined' && (isTouch() || Math.min(innerWidth, innerHeight) < 520);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 export function softBox(w = 1, h = 1, d = 1) {
@@ -17,19 +17,19 @@ export function softBox(w = 1, h = 1, d = 1) {
 }
 /** a lathe profile whose corners are rolled over (quadratic curves), with flat runs kept flat */
 function rolled(pts, rad, seg) {
-  const out = [], n = 2, L = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const out = [], n = lite ? 1 : 2, L = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   out.push(pts[0]);
   for (let i = 1; i < pts.length - 1; i++) {
     const p = pts[i], a = pts[i - 1], b = pts[i + 1], la = L(p, a), lb = L(p, b), da = Math.min(rad, la * 0.48), db = Math.min(rad, lb * 0.48);
     const A = mix(p, a, da / la), B = mix(p, b, db / lb);
-    if (la > rad * 4) out.push(mix(p, a, (da * 1.6) / la));
+    if (!lite && la > rad * 4) out.push(mix(p, a, (da * 1.6) / la));
     for (let k = 0; k <= n; k++) { const t = k / n; out.push(mix(mix(A, p, t), mix(p, B, t), t)); }
-    if (lb > rad * 4) out.push(mix(p, b, (db * 1.6) / lb));
+    if (!lite && lb > rad * 4) out.push(mix(p, b, (db * 1.6) / lb));
   }
   out.push(pts[pts.length - 1]);
   return new THREE.LatheGeometry(out.map((p) => new THREE.Vector2(Math.max(0, p[0]), p[1])), seg);
 }
-const round = (r, n) => Math.max(n || 0, Math.round((r < 0.06 ? 7 : r < 0.2 ? 10 : r < 0.7 ? 18 : r < 2.5 ? 28 : 44) * (lite ? 0.62 : 1)));
+const round = (r, n) => Math.max(n || 0, Math.round((r < 0.06 ? 7 : r < 0.2 ? 10 : r < 0.7 ? 18 : r < 2.5 ? 28 : 44) * (lite ? 0.52 : 1)));
 export function softCylinder(rt = 1, rb = 1, h = 1, n = 32, hs = 1, open = false, ts, tl) {
   const R = Math.max(rt, rb); if (open || tl !== undefined || hs > 1) return new THREE.CylinderGeometry(rt, rb, h, tl !== undefined ? n : round(R, n), hs, open, ts, tl);
   if (rt < 0.012 * R) rt = Math.min(R * 0.16, 0.08); if (rb < 0.012 * R) rb = Math.min(R * 0.16, 0.08);
@@ -40,14 +40,14 @@ export function softCone(r = 1, h = 1, n = 32, hs = 1, open = false, ts, tl) {
   return softCylinder(0, r, h, n);
 }
 export function softSphere(r = 1, ws = 32, hs = 16, ...rest) {
-  const n = Math.round((r < 0.06 ? 10 : r < 0.25 ? 16 : r < 1 ? 26 : 36) * (lite ? 0.62 : 1)); return new THREE.SphereGeometry(r, Math.max(ws, n), Math.max(hs, Math.round(n * 0.65)), ...rest);
+  const n = Math.round((r < 0.06 ? 10 : r < 0.25 ? 16 : r < 1 ? 26 : 36) * (lite ? 0.52 : 1)); return new THREE.SphereGeometry(r, Math.max(ws, n), Math.max(hs, Math.round(n * 0.65)), ...rest);
 }
 export function softIco(r = 1, d = 0) {
   return new THREE.IcosahedronGeometry(r, Math.max(d, r < 0.05 ? 1 : r < 0.2 ? 2 : r < 0.7 ? (lite ? 2 : 3) : lite ? 3 : 4));
 }
 /** a polyhedron melted into a pebble: a smooth-max over its face planes, so the big planes still read but every edge is round */
 function pebble(r, faces, inr, p) {
-  const g = mergeVertices((() => { const s = new THREE.IcosahedronGeometry(1, r < 0.15 ? 2 : lite ? 3 : 5); s.deleteAttribute('uv'); s.deleteAttribute('normal'); return s; })(), 1e-4);
+  const g = mergeVertices((() => { const s = new THREE.IcosahedronGeometry(1, r < 0.15 ? 2 : lite ? 2 : 5); s.deleteAttribute('uv'); s.deleteAttribute('normal'); return s; })(), 1e-4);
   const a = g.attributes.position, v = new THREE.Vector3(), uv = new Float32Array(a.count * 2);
   for (let i = 0; i < a.count; i++) {
     v.fromBufferAttribute(a, i).normalize(); let s = 0; for (const f of faces) { const c = v.dot(f) / inr; if (c > 0) s += Math.pow(c, p); }

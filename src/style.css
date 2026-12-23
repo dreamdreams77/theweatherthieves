@@ -144,3 +144,7 @@ body.reduce-motion #opening .op-cap, body.reduce-motion #opening .op-title { tra
 #questTrack span { display:block; margin-top:4px; font-size:13px; color:var(--gold); } body.touch #questTrack span { font-size:12px; }
 .quests { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:8px; } .qch { background:rgba(255,255,255,.06); border-radius:10px; padding:6px 10px; font-size:13px; } .qch b { display:block; margin-bottom:2px; }
 .qrow small { display:block; opacity:.7; font-size:11px; margin-left:14px; } .qrow.done { color:#9fd29a; } .qrow.active { color:var(--gold); } .qrow.new { opacity:.65; }
+
+/* phones: blurring the live 3D view behind every panel costs a full extra pass each frame; solid clay panels look the same */
+body.touch *, body.touch .panel { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+body.touch .panel { background:linear-gradient(180deg,rgba(66,54,100,.84),rgba(42,33,68,.84)); }

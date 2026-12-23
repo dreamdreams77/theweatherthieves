@@ -19,6 +19,7 @@ import { Progress } from './Progress.js';
 import { Settings } from './Settings.js';
 import { Combos } from './Combos.js';
 import { Post } from '../gfx/Post.js';
+import { Lite } from '../gfx/Lite.js';
 import { applyClay, clayMood } from '../gfx/Clay.js';
 import { Trials, TRIALS } from './Trials.js';
 import { Quests } from '../quests/Quests.js';
@@ -212,7 +213,10 @@ export class Game {
     const p = this.player, w = p.weatherW; if (this.narr.cd('junoWind', 25) && w.wind.length() > 8 && this.state === 'play' && false) this.say.juno('Whoa!');
   }
   /** QA helper: force one render (used with ?norender=1 for real-time headless tests) */
-  draw() { if (this.post) this.post.render(); else this.renderer.render(this.scene, this.camera); }
+  draw() {
+    // phones redraw the shadow map every third frame: soft shadows hide it, and it saves a whole extra pass over the world
+    if (this.quality.mobile) { (this.lite ??= new Lite(this.scene, this.camera)).update(this.noRender ? 9 : 1 / 45); const sm = this.renderer.shadowMap; sm.autoUpdate = false; sm.needsUpdate = (this._sh = ((this._sh ?? -1) + 1) % 3) === 0 || !!this.noRender; }
+    if (this.post) this.post.render(); else this.renderer.render(this.scene, this.camera); }
   setPost(on) { if (on && !this.post) { this.post = new Post(this.renderer, this.scene, this.camera); this.post.setSize(innerWidth, innerHeight, this.dpr); } else if (!on && this.post) { this.post.dispose(); this.post = null; } }
   renderOnce() { this.draw(); }
   /** QA helper: advance the simulation without rendering */
@@ -224,6 +228,6 @@ export class Game {
     this.input.endFrame();
     // adaptive resolution
     this._acc = (this._acc || 0) + dtReal; this._n = (this._n || 0) + 1;
-    if (this._acc > 1.2) { const fps = this._n / this._acc; this._acc = 0; this._n = 0; this.fps = fps; const floor = Math.min(1, this.quality.dpr); if (fps < 38 && this.sun.shadow.mapSize.x > 1024) { this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; } else if (fps < 38 && this.dpr > floor) { this.dpr = Math.max(floor, this.dpr - 0.25); this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(innerWidth, innerHeight, false); this.post?.setSize(innerWidth, innerHeight, this.dpr); } else if (fps > 58 && this.dpr < this.quality.dpr) { this.dpr = Math.min(this.quality.dpr, this.dpr + 0.1); this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(innerWidth, innerHeight, false); this.post?.setSize(innerWidth, innerHeight, this.dpr); } }
+    if (this._acc > 1.2) { const fps = this._n / this._acc; this._acc = 0; this._n = 0; this.fps = fps; const floor = Math.min(1, this.quality.dpr); if (fps < 38 && this.sun.shadow.mapSize.x > 1024) { this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; } else if (fps < (this.quality.mobile ? 50 : 38) && this.dpr > floor) { this._dprHold = performance.now() + 30000; /* found the limit: do not bounce straight back up */ this.dpr = Math.max(floor, this.dpr - 0.25); this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(innerWidth, innerHeight, false); this.post?.setSize(innerWidth, innerHeight, this.dpr); } else if (fps > 58 && this.dpr < this.quality.dpr && performance.now() > (this._dprHold || 0)) { this.dpr = Math.min(this.quality.dpr, this.dpr + 0.1); this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(innerWidth, innerHeight, false); this.post?.setSize(innerWidth, innerHeight, this.dpr); } }
   }
 }

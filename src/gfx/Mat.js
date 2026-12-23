@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lite } from './Soft.js';
 /** Global shader uniforms shared by every graded material. */
 export const G = {
   uTime: { value: 0 },
@@ -41,6 +42,7 @@ if (uBoil > 0.0) {
 /** Add the boil to any three.js built-in material's shader (used directly by the characters' ink-outline hulls). */
 export function boilPatch(sh, k = 1) {
   sh.uniforms.uTime = G.uTime; sh.uniforms.uBoil = G.uBoil;
+  if (lite) return; // a few millimetres of shimmer are invisible on a phone, and cost three noise fields per vertex
   sh.vertexShader = 'uniform float uTime; uniform float uBoil;\n' + CLAY_NOISE + sh.vertexShader.replace('#include <project_vertex>', boilChunk(k));
 }
 
@@ -74,7 +76,17 @@ vec3 clayBump(vec3 sp, vec3 n, vec2 dH, float fd){
   vec3 b = abs(det) * n - g; float l = dot(b, b); return l > 1e-24 ? b / sqrt(l) : n; // (degenerate derivatives must never become NaN specks)
 }
 `;
-const CLAY_NORMAL = `
+/** Phones: one noise lookup instead of five, no thumbprint code at all. Same soft kneading, tint drift and satin finish. */
+const CLAY_NORMAL_LITE = `
+#include <normal_fragment_maps>
+if (uClay > 0.0) {
+  float clB = clN(vClayP * 2.2) - 0.5, clHt = clB * 0.026 * (1.0 - smoothstep(12.0, 30.0, vViewPosition.z));
+  normal = clayBump(-vViewPosition, normal, vec2(dFdx(clHt), dFdy(clHt)), faceDirection);
+  diffuseColor.rgb *= 1.0 + clB * 0.07;
+  roughnessFactor = mix(roughnessFactor, 0.5, 0.4);
+}
+`;
+const CLAY_NORMAL = lite ? CLAY_NORMAL_LITE : `
 #include <normal_fragment_maps>
 float clRidge = 0.0;
 float clDist = length(vViewPosition);
@@ -150,7 +162,7 @@ export function grade(mat, { sway = 0, amp = 0.4, rim = 0, boil = 1 } = {}) {
           transformed += off*hh*${sway.toFixed(3)};
         }`);
     }
-    if (boil > 0) vs = vs.replace('#include <project_vertex>', boilChunk(boil));
+    if (boil > 0 && !lite) vs = vs.replace('#include <project_vertex>', boilChunk(boil));
     sh.vertexShader = 'uniform float uTime; uniform vec4 uGust; uniform vec3 uGustV; uniform float uBoil; varying vec3 vClayP;\n' + CLAY_NOISE + vs;
   };
   mat.customProgramCacheKey = () => 'clay1_' + sway + '_' + amp + '_' + rim + '_' + boil;
