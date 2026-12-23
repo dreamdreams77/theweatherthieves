@@ -22,7 +22,7 @@ const { sleep, launch, check, results, shot } = require('./lib.cjs');
   await page.keyboard.press('Digit3');
   const winds = await ev(() => __game.trials.active.targets.map((t, i) => [t.type, i]).filter((x) => x[0] === 'wind').map((x) => x[1]));
   for (const i of winds) {
-    await ev((i) => { const g = __game, t = g.trials.active.targets[i], V = t.pos.constructor; const px = t.pos.x + 3, pz = t.pos.z; g.player.pos.set(px, g.terrain.topAt(px, pz) + 0.05, pz); g.player.vel.set(0, 0, 0); g.debugAim = { point: new V(t.pos.x, t.pos.y, t.pos.z), hit: null, hitType: null, ground: true }; }, i);
+    await ev((i) => { const g = __game, t = g.trials.active.targets[i], V = t.pos.constructor; const o = g.trials.stonePos, l = Math.hypot(o.x - t.pos.x, o.z - t.pos.z) || 1, px = t.pos.x + (o.x - t.pos.x) / l * 3, pz = t.pos.z + (o.z - t.pos.z) / l * 3; /* stand on the stone's side: always on the island */ g.player.pos.set(px, g.terrain.topAt(px, pz) + 0.05, pz); g.player.vel.set(0, 0, 0); g.debugAim = { point: new V(t.pos.x, t.pos.y, t.pos.z), hit: null, hitType: null, ground: true }; }, i);
     await page.mouse.move(550, 300); await page.mouse.down(); await page.waitForFunction((i) => __game.trials.active?.targets[i].done, i, { timeout: 25000 }).catch(() => {}); await page.mouse.up(); await sleep(100);
   }
   const wd = await ev(() => __game.trials.active.targets.filter((t) => t.type === 'wind').map((t) => t.done));

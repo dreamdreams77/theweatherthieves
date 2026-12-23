@@ -23,7 +23,7 @@ const SH = 'qa/shots/';
   const sc = await ev(() => __game.arcade.cur.score); check('Drizzle Dash: catching drops scores points', sc > 0, String(sc));
   await ev(() => (__game.arcade.cur.time = 0.2)); await page.waitForFunction(() => __game.arcade.ended, null, { timeout: 20000 });
   const e1 = await ev(() => ({ ended: __game.arcade.ended, txt: document.getElementById('arcEndS').textContent, best: JSON.parse(localStorage.getItem('weather-thieves-progress-v1')).arcade }));
-  check('round ends with a score card and the best score is saved', e1.ended && /Drizzle Dash/.test(e1.txt) && e1.best && e1.best.catch === sc, JSON.stringify(e1));
+  check('round ends with a score card and the best score is saved', e1.ended && /Drizzle Dash/.test(e1.txt) && e1.best && e1.best.catch >= sc && e1.txt.includes(`: ${e1.best.catch} point`), /* one more drop may land before the bell */ JSON.stringify(e1));
   // --- 2. Gust Glide: Space gusts, the puffkin climbs, crashing ends the round
   await page.keyboard.press('Escape'); await sleep(150); await page.click('.arcGame[data-id="glide"]'); await page.waitForFunction(() => __game.arcade.cur?.constructor.id === 'glide', null, { timeout: 20000 });
   const y0 = await ev(() => __game.arcade.cur.y); await page.keyboard.press('Space'); await page.waitForFunction(() => __game.arcade.cur.started && __game.arcade.cur.v < 0, null, { timeout: 20000 }); const y1 = await ev(() => __game.arcade.cur.y);

@@ -45,7 +45,7 @@ const saved = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) 
   check('Lightning Link: dragging a cloud onto its rod with the mouse links it', (await ev(() => __game.arcade.cur.links)) === l0 + 1);
   // ending with 40 points crosses the bronze + silver thresholds -> sticker toast
   await ev(() => { __game.arcade.cur.score = 40; __game.arcade.cur.time = 0.05; }); await page.waitForFunction(() => __game.arcade.ended, null, { timeout: 20000 });
-  await page.waitForFunction(() => document.getElementById('stkToast').classList.contains('show'), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => document.getElementById('stkToast').classList.contains('show') && /Lightning Link/.test(document.querySelector('#stkToast span').textContent), null, { timeout: 20000 }) /* earlier stickers may still be queued */.catch(() => {});
   r = await ev(() => ({ toast: document.getElementById('stkToast').classList.contains('show') ? document.querySelector('#stkToast span').textContent : '', vis: getComputedStyle(document.getElementById('stkToast')).zIndex, end: document.getElementById('arcEndS').textContent }));
   const sv = await saved(page);
   check('Lightning Link: score + medal saved', sv.arcade?.link === 40 && /silver medal/.test(r.end), r.end);
