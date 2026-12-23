@@ -49,7 +49,7 @@ const CLAY_FRAG_PARS = `
 uniform float uClay, uClayFP; varying vec3 vClayP;
 float clayHeight(vec3 p, float px, out float ridge){
   // broad kneading lumps + a finer knuckle-and-palm unevenness
-  float h = (clN(p * 2.6) - 0.5) * 0.03 + (clN(p * 7.0 + 7.0) - 0.5) * 0.0035;
+  float h = (clN(p * 2.2) - 0.5) * 0.026;
   ridge = 0.0;
   const float SP = 0.019;                               // ridge spacing (m): exaggerated so it reads at game scale
   if (uClayFP > 0.5 && px < SP * 0.6) {               // skip the whorls entirely once they would be sub-pixel (most distant pixels)
@@ -60,7 +60,7 @@ float clayHeight(vec3 p, float px, out float ridge){
       vec3 ctr = c + 0.5 + (vec3(clH(c + 11.1), clH(c + 23.7), id) - 0.5) * 0.5;
       float d = length(q - ctr); if (d < bd) { bd = d; bid = id; }
     }
-    float m = smoothstep(0.55, 0.15, bd) * step(0.15, bid);
+    float m = smoothstep(0.55, 0.15, bd) * step(0.72, bid) * smoothstep(0.3, 0.62, clN(p * 5.0 + 60.0)); // a few partial prints, never a pattern of stamped rings
     float rM = bd * S + (clN(p * 36.0) - 0.5) * 0.007;   // ring radius (m), warped so the whorl is hand-made, not machined
     float aa = 1.0 - smoothstep(SP * 0.22, SP * 0.6, px); // fade the ridges out before they alias
     ridge = (0.5 + 0.5 * cos(rM * 6.2832 / SP + bid * 40.0)) * m * aa;
@@ -71,7 +71,7 @@ float clayHeight(vec3 p, float px, out float ridge){
 vec3 clayBump(vec3 sp, vec3 n, vec2 dH, float fd){
   vec3 sx = dFdx(sp), sy = dFdy(sp), r1 = cross(sy, n), r2 = cross(n, sx);
   float det = dot(sx, r1) * fd; vec3 g = sign(det) * (dH.x * r1 + dH.y * r2);
-  return normalize(abs(det) * n - g);
+  vec3 b = abs(det) * n - g; float l = dot(b, b); return l > 1e-24 ? b / sqrt(l) : n; // (degenerate derivatives must never become NaN specks)
 }
 `;
 const CLAY_NORMAL = `
@@ -98,8 +98,7 @@ if (uClay > 0.0) {
   float clWr = max(0.0, (clNl + 0.55) / 1.55); clWr *= clWr;
   outgoingLight += diffuseColor.rgb * clC * max(0.0, clWr - max(clNl, 0.0)) * vec3(0.32, 0.13, 0.07) * uClay;
   float clNh = max(dot(normal, normalize(clL + normalize(vViewPosition))), 0.0);
-  float clGm = smoothstep(0.68, 0.8, clN(vClayP * 18.0)) * step(0.0, clNl);
-  outgoingLight += clC * pow(clNh, 220.0) * clGm * 0.4 * uClay * (1.0 - metalnessFactor);
+  outgoingLight += clC * pow(clNh, 90.0) * step(0.0, clNl) * 0.05 * uClay * (1.0 - metalnessFactor); // one small smooth highlight (no scattered sparkles)
   // soft waxy sheen (broad, low) + light glowing through the thin edges of the clay (warm fresnel)
   outgoingLight += clC * diffuseColor.rgb * pow(clNh, 14.0) * 0.18 * uClay * (1.0 - metalnessFactor);
   float clFr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);

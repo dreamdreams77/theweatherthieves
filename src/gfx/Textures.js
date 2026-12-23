@@ -13,8 +13,8 @@ function put(d, i, c, k = 1) { d[i] = clamp(c[0] * k, 0, 255); d[i + 1] = clamp(
 const cache = {};
 export const Tex = {
   grass() { return cache.grass ??= canvasTex(256, (d, s) => { for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
-    const n = fbm(x / 32, y / 32, 1, 4, 8), st = vnoise(x / 3, y / 20, 5, s / 3 | 0);
-    put(d, (y * s + x) * 4, mix3([70, 120, 60], [140, 180, 80], n), 0.82 + st * 0.3); } }, { repeat: 6 }); },
+    const n = fbm(x / 64, y / 64, 1, 2, 4), st = fbm(x / 42.667, y / 10.667, 5, 2, 6); // broad, low-contrast kneading and a hint of thumb strokes (no turf noise)
+    put(d, (y * s + x) * 4, mix3([92, 140, 72], [118, 160, 80], n), 0.96 + st * 0.08); } }, { repeat: 6 }); },
   rock() { return cache.rock ??= canvasTex(256, (d, s) => { for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
     const n = fbm(x / 24, y / 24, 3, 5, 10), strata = Math.sin((y / s) * 6.283 * 4 + n * 4) * 0.5 + 0.5;
     const crack = Math.abs(vnoise(x / 16, y / 16, 9, 16) - 0.5) < 0.025 ? 0.55 : 1;

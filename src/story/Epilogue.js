@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { softSphere } from '../gfx/Soft.js';
 import { StoryScene, storyWanted } from './Scene.js';
 import { EPI_CAPS, EPI_TALK, EPI_NAMES_ORDER, EPI_FINAL, CREDITS_CAST, CREDITS_ASSETS } from './lines.js';
 import { kiteRider, flutter } from './props.js';
@@ -29,7 +30,7 @@ class EpiScene extends StoryScene {
     this.c.y = this.ground(this.c.x, this.c.z, this.c.y + 1); g.player.facing = this.yaw; this.r0 = Math.min(g.restore, 0.45); g.restore = g.restoreT = this.r0; g.applyMood();
     this.kite = this.add(kiteRider(this, { silhouette: false })); this.kite.scale.setScalar(1.5); this.K0 = this.c.clone().addScaledVector(this.d, 24).addScaledVector(this.side, -6).add(_v.set(0, 12, 0)); this.kite.position.copy(this.K0); this.kite.lookAt(this.c);
     if (E?.ophelia) E.ophelia.root.visible = false;
-    const orbG = this.geo(new THREE.SphereGeometry(0.55, 16, 12));
+    const orbG = this.geo(softSphere(0.55, 16, 12));
     this.comets = COMETS.map((C, i) => { const m = this.add(new THREE.Mesh(orbG, this.mat(new THREE.MeshBasicMaterial({ color: C.col, fog: false })))); m.visible = false;
       const a = (i / COMETS.length) * Math.PI * 2 + 0.6, land = this.c.clone().add(_v.set(Math.cos(a) * 6.5, 0, Math.sin(a) * 6.5)); land.y = this.ground(land.x, land.z, this.c.y + 2) + (C.id === 'sun' ? 9 : 0.4);
       const ctrl = this.K0.clone().lerp(land, 0.5).add(_v.set(0, 9, 0)); return { ...C, m, land, ctrl, done: false }; });
@@ -147,7 +148,7 @@ export class Epilogue {
     g.dialogue(this.finalLines, { onEnd: () => { clearTimeout(guard); this.lineWatch = null; if (!spawned) this.spawnCloudlet(); this.credits(); } });
   }
   spawnCloudlet() {
-    const g = this.game; if (this.cloudlet || !this.ophelia) return; const m = std({ color: 0xc8d4e8, roughness: 0.95 }), geo = new THREE.SphereGeometry(0.16, 10, 8), c = new THREE.Group();
+    const g = this.game; if (this.cloudlet || !this.ophelia) return; const m = std({ color: 0xc8d4e8, roughness: 0.95 }), geo = softSphere(0.16, 10, 8), c = new THREE.Group();
     for (const [x, y, s] of [[0, 0, 1], [0.16, -0.03, 0.75], [-0.16, -0.04, 0.8], [0.05, 0.1, 0.7]]) { const s1 = new THREE.Mesh(geo, m); s1.position.set(x, y, 0); s1.scale.setScalar(s); c.add(s1); }
     c.position.copy(g.companion.pos).add(_v.set(0, 3.1, 0)); g.scene.add(c); (g.worldObjs = g.worldObjs || []).push(c); this.cloudlet = c; this.extra.push(c); this.cloudT = 0; g.weather.burst?.(c.position, 0xd8e8ff, 14, 1.6, 0.7); g.audio?.sfx?.('glint');
   }

@@ -4,6 +4,7 @@ import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { std, grade } from './Mat.js';
+import { melt, weldNormals } from './Soft.js';
 
 /** CC0 models / textures (see public/assets/CREDITS.md). Everything is preloaded once, then cloned or merged on demand. */
 const MODELS = ['CommonTree_1', 'CommonTree_3', 'CommonTree_Autumn_1', 'CommonTree_Autumn_3', 'BirchTree_1', 'BirchTree_3', 'BirchTree_Autumn_2', 'Willow_2', 'PineTree_1', 'PineTree_3', 'PineTree_Snow_1', 'PineTree_Snow_3', 'BirchTree_Snow_2', 'CommonTree_Dead_2', 'Rock_1', 'Rock_3', 'Rock_Moss_2', 'Rock_Moss_5', 'Rock_Snow_1', 'Rock_Snow_4', 'Bush_1', 'BushBerries_2', 'Bush_Snow_1', 'Flowers', 'Plant_2', 'TreeStump_Moss', 'TreeStump_Snow', 'WoodLog_Moss', 'WoodLog_Snow', 'Lilypad', 'Fox', 'Deer', 'Stag'];
@@ -40,9 +41,10 @@ export const Assets = {
     const parts = []; g.scene.updateMatrixWorld(true);
     g.scene.traverse((o) => { if (!o.isMesh) return; const mats = Array.isArray(o.material) ? o.material : [o.material]; let geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld);
       const groups = geo.groups.length ? geo.groups : [{ start: 0, count: geo.index ? geo.index.count : geo.attributes.position.count, materialIndex: 0 }];
-      const flat = geo.index ? geo.toNonIndexed() : geo; const pos = flat.attributes.position, nrm = flat.attributes.normal; const col = new Float32Array(pos.count * 3);
-      for (const gr of groups) { const m = mats[gr.materialIndex] || mats[0]; const c = recolor(m.name, m.color || new THREE.Color(1, 1, 1), pal); for (let i = gr.start; i < gr.start + gr.count; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; } }
-      const out = new THREE.BufferGeometry(); out.setAttribute('position', pos); if (nrm) out.setAttribute('normal', nrm); else out.computeVertexNormals(); out.setAttribute('color', new THREE.BufferAttribute(col, 3)); parts.push(out); });
+      // melt every material group separately (shared borders stay matched), so colours keep crisp seams on a smooth body
+      const flat = geo.index ? geo.toNonIndexed() : geo, src = flat.attributes.position.array;
+      for (const gr of groups) { const m = mats[gr.materialIndex] || mats[0], c = recolor(m.name, m.color || new THREE.Color(1, 1, 1), pal); const piece = new THREE.BufferGeometry(); piece.setAttribute('position', new THREE.BufferAttribute(src.slice(gr.start * 3, (gr.start + gr.count) * 3), 3));
+        const out = melt(piece), n = out.attributes.position.count, col = new Float32Array(n * 3); for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; } out.setAttribute('color', new THREE.BufferAttribute(col, 3)); parts.push(out); } });
     let geo = mergeGeometries(parts, false); geo.computeBoundingBox(); const b = geo.boundingBox, h = b.max.y - b.min.y || 1, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
     geo.translate(-cx, -b.min.y, -cz); geo.scale(1 / h, 1 / h, 1 / h); geo.computeBoundingSphere(); geo.userData.width = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / h;
     return (this.geo[key] = geo);
@@ -56,7 +58,7 @@ export const Assets = {
   /** animated character clone (skinned) with lifted colours */
   animal(name, lift = 1.5) {
     const g = this.gltf[name]; if (!g) return null; const root = SkeletonUtils.clone(g.scene);
-    root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.material = (Array.isArray(o.material) ? o.material : [o.material]).map((mm) => { const c = mm.clone(); const hsl = {}; c.color.getHSL(hsl); c.color.setHSL(hsl.h, hsl.s, Math.min(0.8, 0.08 + hsl.l * lift * 1.5)); c.roughness = 0.8; grade(c); return c; }); if (o.material.length === 1) o.material = o.material[0]; } });
+    root.traverse((o) => { if (o.isMesh) { if (!o.geometry.userData.soft) { weldNormals(o.geometry); o.geometry.userData.soft = true; } o.castShadow = true; o.material = (Array.isArray(o.material) ? o.material : [o.material]).map((mm) => { const c = mm.clone(); const hsl = {}; c.color.getHSL(hsl); c.color.setHSL(hsl.h, hsl.s, Math.min(0.8, 0.08 + hsl.l * lift * 1.5)); c.roughness = 0.8; grade(c); return c; }); if (o.material.length === 1) o.material = o.material[0]; } });
     return { root, clips: g.animations };
   },
 };

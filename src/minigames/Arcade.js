@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { softCylinder, softSphere } from '../gfx/Soft.js';
 import { Progress } from '../core/Progress.js';
 import { Settings } from '../core/Settings.js';
 import { Haptics } from '../core/Haptics.js';
@@ -52,11 +53,11 @@ export class Arcade {
     const sp = g.world.spawn || [3, 8], dx = s.x - sp[0], dz = s.z - sp[1], dl = Math.hypot(dx, dz) || 1, ux = dx / dl, uz = dz / dl; // beyond the stone, away from the spawn (never between the camera and the player)
     let x = s.x + ux * 3.5 - uz * 2, z = s.z + uz * 3.5 + ux * 2; for (let i = 0; i < 12; i++) { const gr = g.terrain.groundAt(x, z, s.y + 6, 20); if (gr && Math.abs(gr.y - s.y) < 2 && !g.terrain.colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1.6)) break; const a = Math.atan2(uz, ux) + (i % 2 ? 1 : -1) * (0.35 + i * 0.18); x = s.x + Math.cos(a) * 4.5; z = s.z + Math.sin(a) * 4.5; }
     const y = g.terrain.groundAt(x, z, s.y + 6, 20)?.y ?? s.y, b = new THREE.Group(); b.position.set(x, y, z); b.rotation.y = Math.atan2(s.x - x, s.z - z) + Math.PI;
-    const stripes = 10, R = 1.25; for (let i = 0; i < stripes; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, R, 1.1, 3, 1, true, (i / stripes) * Math.PI * 2, Math.PI * 2 / stripes), std({ color: i % 2 ? 0xffefd8 : 0xe8607a, side: THREE.DoubleSide, roughness: 0.8 })); m.position.y = 2.35; m.castShadow = true; b.add(m); }
-    const counter = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.95, R, 1.0, 16), std({ color: 0x9a6a4a, roughness: 0.85 })); counter.position.y = 0.5; counter.castShadow = true; b.add(counter);
-    for (const [px, pz] of [[0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.8, 6), std({ color: 0xffefd8 })); p.position.set(px * 0.85, 1.0 + 0.9 * 0.5, pz * 0.85); b.add(p); }
-    const pob = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), std({ color: 0xffb3c7, roughness: 0.7 })); pob.position.set(0, 1.35, 0); b.add(pob); this.pob = pob;
-    for (const d of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), std({ color: 0x231a28 })); e.position.set(d * 0.14, 1.45, -0.37); b.add(e); }
+    const stripes = 10, R = 1.25; for (let i = 0; i < stripes; i++) { const m = new THREE.Mesh(softCylinder(0.05, R, 1.1, 3, 1, true, (i / stripes) * Math.PI * 2, Math.PI * 2 / stripes), std({ color: i % 2 ? 0xffefd8 : 0xe8607a, side: THREE.DoubleSide, roughness: 0.8 })); m.position.y = 2.35; m.castShadow = true; b.add(m); }
+    const counter = new THREE.Mesh(softCylinder(R * 0.95, R, 1.0, 16), std({ color: 0x9a6a4a, roughness: 0.85 })); counter.position.y = 0.5; counter.castShadow = true; b.add(counter);
+    for (const [px, pz] of [[0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9]]) { const p = new THREE.Mesh(softCylinder(0.05, 0.05, 1.8, 6), std({ color: 0xffefd8 })); p.position.set(px * 0.85, 1.0 + 0.9 * 0.5, pz * 0.85); b.add(p); }
+    const pob = new THREE.Mesh(softSphere(0.42, 18, 14), std({ color: 0xffb3c7, roughness: 0.7 })); pob.position.set(0, 1.35, 0); b.add(pob); this.pob = pob;
+    for (const d of [-1, 1]) { const e = new THREE.Mesh(softSphere(0.08, 8, 6), std({ color: 0x231a28 })); e.position.set(d * 0.14, 1.45, -0.37); b.add(e); }
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = '#3a2848'; c.fillRect(0, 0, 256, 64); c.font = "800 34px 'Baloo 2', system-ui"; c.fillStyle = '#ffe680'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ARCADE', 128, 34);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })); sign.position.set(0, 1.15, -1.02); sign.rotation.y = Math.PI; b.add(sign);
     const back = sign.clone(); back.position.z = 1.02; back.rotation.y = 0; b.add(back);

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { weldNormals } from '../gfx/Soft.js';
+import { softCone } from '../gfx/Soft.js';
 import { fbm, vnoise, smoothstep, TAU, rng, lerp } from '../core/Utils.js';
 import { std } from '../gfx/Mat.js';
 import { Tex } from '../gfx/Textures.js';
@@ -47,8 +49,8 @@ export class Island {
     for (let i = 0; i < nR; i++) for (let j = 0; j < nS; j++) { const a = i * (nS + 1) + j, b = a + nS + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     tg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    tg.setIndex(idx); tg.computeVertexNormals();
-    const top = new THREE.Mesh(tg, std({ vertexColors: true, map: Tex.grass(), bumpMap: Tex.bump(), bumpScale: 1.2, roughness: 0.95 }));
+    tg.setIndex(idx); weldNormals(tg);
+    const top = new THREE.Mesh(tg, std({ vertexColors: true, map: Tex.grass(), bumpMap: Tex.bump(), bumpScale: 0.25, roughness: 0.8 }));
     top.receiveShadow = true; top.castShadow = false; g.add(top); this.top = top;
     // ---- underside (faceted rock)
     const nU = 14, up = [], uc = [], uu = [], ui = [];
@@ -67,14 +69,14 @@ export class Island {
     for (let i = 0; i < nU; i++) for (let j = 0; j < nS; j++) { const a = i * (nS + 1) + j, b = a + nS + 1; ui.push(a, b, a + 1, a + 1, b, b + 1); }
     let ug = new THREE.BufferGeometry(); ug.setAttribute('position', new THREE.Float32BufferAttribute(up, 3));
     ug.setAttribute('color', new THREE.Float32BufferAttribute(uc, 3)); ug.setAttribute('uv', new THREE.Float32BufferAttribute(uu, 2)); ug.setIndex(ui);
-    ug = ug.toNonIndexed(); ug.computeVertexNormals();
-    const under = new THREE.Mesh(ug, std({ vertexColors: true, map: Tex.rock(), bumpMap: Tex.bump(), bumpScale: 2, roughness: 0.92, flatShading: true }));
+    weldNormals(ug);
+    const under = new THREE.Mesh(ug, std({ vertexColors: true, map: Tex.rock(), bumpMap: Tex.bump(), bumpScale: 0.35, roughness: 0.75 }));
     under.castShadow = true; under.receiveShadow = true; g.add(under);
     // hanging crystals + roots under the island
     const cp = new Parts(), rp = new Parts(); const nc = q.mobile ? 5 : 9;
     for (let i = 0; i < nc; i++) {
       const th = r0() * TAU, k = 0.15 + r0() * 0.4, R = this.edgeR(th) * (1 - k) * 0.9;
-      cp.add(new THREE.ConeGeometry(0.18 + r0() * 0.25, 1.2 + r0() * 1.8, 5), 0x9fe8ff, { p: [Math.cos(th) * R, -1.5 - this.depth * k * 0.8, Math.sin(th) * R], r: [Math.PI + (r0() - 0.5) * 0.7, r0() * 6, (r0() - 0.5) * 0.7] });
+      cp.add(softCone(0.18 + r0() * 0.25, 1.2 + r0() * 1.8, 5), 0x9fe8ff, { p: [Math.cos(th) * R, -1.5 - this.depth * k * 0.8, Math.sin(th) * R], r: [Math.PI + (r0() - 0.5) * 0.7, r0() * 6, (r0() - 0.5) * 0.7] });
     }
     for (let i = 0; i < (q.mobile ? 6 : 12); i++) {
       const th = r0() * TAU, R = this.edgeR(th) * (0.55 + r0() * 0.4), len = 2 + r0() * 5; const pts = [];

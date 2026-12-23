@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { softBox, softCylinder, softSphere } from '../gfx/Soft.js';
 import { MEMORY_DB } from '../ui/memories.js';
 import { Island } from '../world/Island.js';
 import { ChapterBase } from '../world/ChapterBase.js';
@@ -24,9 +25,9 @@ import { rng, TAU, damp, lerp, clamp } from '../core/Utils.js';
 export class LightningRod {
   constructor(scene, pos, id, game) {
     this.id = id; this.pos = pos.clone(); this.power = 0; this.latched = false; this.game = game; this.tip = pos.clone().add(new THREE.Vector3(0, 6.2, 0)); this.group = new THREE.Group(); this.group.position.copy(pos);
-    const p = new Parts(); p.add(new THREE.CylinderGeometry(0.3, 0.5, 0.6, 8), 0x5a5a68, { p: [0, 0.3, 0] }); p.add(new THREE.CylinderGeometry(0.08, 0.12, 6, 8), 0xb87333, { p: [0, 3.3, 0] });
+    const p = new Parts(); p.add(softCylinder(0.3, 0.5, 0.6, 8), 0x5a5a68, { p: [0, 0.3, 0] }); p.add(softCylinder(0.08, 0.12, 6, 8), 0xb87333, { p: [0, 3.3, 0] });
     for (let i = 0; i < 6; i++) p.add(new THREE.TorusGeometry(0.28, 0.05, 6, 14), 0xc8803a, { p: [0, 1.2 + i * 0.5, 0], r: [Math.PI / 2, 0, 0] }); this.group.add(mesh(p.merge(), vcMat({ metalness: 0.7, roughness: 0.4 })));
-    this.glow = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), new THREE.MeshBasicMaterial({ color: 0x66aaff })); this.glow.position.y = 6.4; this.group.add(this.glow);
+    this.glow = new THREE.Mesh(softSphere(0.3, 12, 10), new THREE.MeshBasicMaterial({ color: 0x66aaff })); this.glow.position.y = 6.4; this.group.add(this.glow);
     this.ring = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.05, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffe070, transparent: true, opacity: 0.35 })); this.ring.rotation.x = Math.PI / 2; this.ring.position.y = 0.1; this.group.add(this.ring);
     this.light = new THREE.PointLight(0x88aaff, 0, 14, 2); this.light.position.y = 6.4; this.group.add(this.light); scene.add(this.group);
   }
@@ -45,7 +46,7 @@ class Conveyor {
     this.x0 = x0; this.x1 = x1; this.z = z; this.y = y; this.w = w; this.on = false; const len = x1 - x0; this.group = new THREE.Group(); this.group.position.set((x0 + x1) / 2, y - 0.2, z);
     const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = '#3a3a44'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#e8b830'; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(0, i * 16); c.lineTo(32, i * 16 + 8); c.lineTo(64, i * 16); c.lineTo(64, i * 16 + 5); c.lineTo(32, i * 16 + 13); c.lineTo(0, i * 16 + 5); c.fill(); }
     this.tex = new THREE.CanvasTexture(cv); this.tex.wrapS = this.tex.wrapT = THREE.RepeatWrapping; this.tex.repeat.set(len / 3.2, 1); this.tex.colorSpace = THREE.SRGBColorSpace;
-    this.belt = new THREE.Mesh(new THREE.BoxGeometry(len, 0.3, w), std({ map: this.tex, roughness: 0.7, metalness: 0.4 })); this.belt.receiveShadow = true; this.group.add(this.belt); for (const s of [-1, 1]) { const r = mesh(new THREE.BoxGeometry(len + 0.4, 0.5, 0.2), std({ color: 0x6a6a78, metalness: 0.6 })); r.position.set(0, 0.2, s * (w / 2 + 0.1)); this.group.add(r); } scene.add(this.group);
+    this.belt = new THREE.Mesh(softBox(len, 0.3, w), std({ map: this.tex, roughness: 0.7, metalness: 0.4 })); this.belt.receiveShadow = true; this.group.add(this.belt); for (const s of [-1, 1]) { const r = mesh(softBox(len + 0.4, 0.5, 0.2), std({ color: 0x6a6a78, metalness: 0.6 })); r.position.set(0, 0.2, s * (w / 2 + 0.1)); this.group.add(r); } scene.add(this.group);
     this.surf = { enabled: false, isConveyor: true, heightAt: (px, pz) => (px > x0 && px < x1 && Math.abs(pz - z) < w / 2 ? y : -Infinity) }; terrain.addSurface(this.surf);
   }
   update(dt, on) { this.on = on; this.surf.enabled = on; this.tex.offset.x -= dt * (on ? 0.9 : 0); this.belt.material.emissive.setHex(on ? 0x332200 : 0x000000); }
@@ -62,21 +63,21 @@ export class FactoryWorld extends ChapterBase {
   plant() {
     const { F, scene, terrain } = this, r = rng(7);
     // floor plates + big warehouse walls with gaps
-    const fp = new Parts(); for (let i = 0; i < 90; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 22, x = Math.cos(a) * d, z = Math.sin(a) * d, y = F.heightAt(x, z); if (y === -Infinity) continue; fp.add(new THREE.BoxGeometry(2.4 + r(), 0.12, 2.4 + r()), [0x5a5a64, 0x6a6a74, 0x7a6a60][i % 3], { p: [x, y + 0.04, z], r: [0, r() * 3, 0], jitter: 0.15 }); } scene.add(mesh(fp.merge(), vcMat({ roughness: 0.8, metalness: 0.3 })));
-    const wp = new Parts(); const wall = (x, z, w, d, h, c) => { const y = F.heightAt(x, z); wp.add(new THREE.BoxGeometry(w, h, d), c, { p: [x, y + h / 2, z], jitter: 0.1 }); terrain.addCollider({ x, z, r: Math.max(w, d) * 0.5, y0: y - 1, y1: y + h, cam: { r: Math.max(w, d) * 0.5 + 0.3, y0: y, y1: y + h } }); };
+    const fp = new Parts(); for (let i = 0; i < 90; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 22, x = Math.cos(a) * d, z = Math.sin(a) * d, y = F.heightAt(x, z); if (y === -Infinity) continue; fp.add(softBox(2.4 + r(), 0.12, 2.4 + r()), [0x5a5a64, 0x6a6a74, 0x7a6a60][i % 3], { p: [x, y + 0.04, z], r: [0, r() * 3, 0], jitter: 0.15 }); } scene.add(mesh(fp.merge(), vcMat({ roughness: 0.8, metalness: 0.3 })));
+    const wp = new Parts(); const wall = (x, z, w, d, h, c) => { const y = F.heightAt(x, z); wp.add(softBox(w, h, d), c, { p: [x, y + h / 2, z], jitter: 0.1 }); terrain.addCollider({ x, z, r: Math.max(w, d) * 0.5, y0: y - 1, y1: y + h, cam: { r: Math.max(w, d) * 0.5 + 0.3, y0: y, y1: y + h } }); };
     for (const [x, z, w, d, h, c] of [[-19, 6, 5, 9, 9, 0x7a5a50], [19, 4, 5, 10, 8, 0x6a5a58], [-8, -14, 8, 5, 10, 0x6a6a78], [8, -14, 8, 5, 9, 0x7a6a60], [-20, -10, 4, 6, 6, 0x6a5a58], [20, -12, 4, 6, 7, 0x5a6a78]]) wall(x, z, w, d, h, c);
-    this.walls = mesh(wp.merge(), vcMat({ roughness: 0.85, flatShading: true })); scene.add(this.walls);
+    this.walls = mesh(wp.merge(), vcMat({ roughness: 0.85 })); scene.add(this.walls);
     // smokestacks, pipes, gears
-    for (const [x, z] of [[-22, 0], [22, -2], [-14, -20], [14, -21]]) { const y = F.heightAt(x, z); const s = mesh(new THREE.CylinderGeometry(1.1, 1.6, 15, 12), std({ color: 0x7a5a50, roughness: 0.9 })); s.position.set(x, y + 7.5, z); scene.add(s); terrain.addCollider({ x, z, r: 1.6, y0: y - 1, y1: y + 15 }); (this.stacks ??= []).push(new THREE.Vector3(x, y + 15.5, z)); }
+    for (const [x, z] of [[-22, 0], [22, -2], [-14, -20], [14, -21]]) { const y = F.heightAt(x, z); const s = mesh(softCylinder(1.1, 1.6, 15, 12), std({ color: 0x7a5a50, roughness: 0.9 })); s.position.set(x, y + 7.5, z); scene.add(s); terrain.addCollider({ x, z, r: 1.6, y0: y - 1, y1: y + 15 }); (this.stacks ??= []).push(new THREE.Vector3(x, y + 15.5, z)); }
     for (const [x, z, s] of [[-17, 14, 1.4], [16, 13, 1.1], [0, -26, 2.0]]) { const g = this.gear(x, F.heightAt(x, z) + 2.4 * s + 0.5, z, s); this.gears.push(g); }
     const lp = Props.lanternPost(2.8, 0xffa060); this.place(lp, F, 5, 16, 1, 1); const lp2 = Props.lanternPost(2.8, 0xffa060); this.place(lp2, F, -6, 14, 2, 1);
     // jars on shelves: bottled weather from earlier chapters
-    const jp = new Parts(); const jc = [0xffd35a, 0x7fc8ff, 0xe8f4ff, 0xc8a0ff, 0xa0e8c0, 0xff9a6a]; for (let i = 0; i < 6; i++) { const x = -22 + i * 1.5, z = 14, y = F.heightAt(x, z); jp.add(new THREE.CylinderGeometry(0.5, 0.5, 1.2, 10), jc[i], { p: [x, y + 0.6, z] }); jp.add(new THREE.CylinderGeometry(0.4, 0.45, 0.2, 10), 0xc6a05a, { p: [x, y + 1.3, z] }); }
+    const jp = new Parts(); const jc = [0xffd35a, 0x7fc8ff, 0xe8f4ff, 0xc8a0ff, 0xa0e8c0, 0xff9a6a]; for (let i = 0; i < 6; i++) { const x = -22 + i * 1.5, z = 14, y = F.heightAt(x, z); jp.add(softCylinder(0.5, 0.5, 1.2, 10), jc[i], { p: [x, y + 0.6, z] }); jp.add(softCylinder(0.4, 0.45, 0.2, 10), 0xc6a05a, { p: [x, y + 1.3, z] }); }
     const jm = mesh(jp.merge(), vcMat({ roughness: 0.2, metalness: 0.1 })); jm.castShadow = false; scene.add(jm);
     scene.add(Flora.scatterGrass(F, this.q, [], { density: 0.6, a: 0x6a6a70, b: 0x8a8a70, flowers: [0xe8b830] }));
     Flora.scatterClutter(scene, terrain, F, 12, 801, [[0, 0, 19], [0, 21, 4]].concat(terrain.colliders.map((c) => [c.x, c.z, c.r + 1])), [SETS.dead(), SETS.rustRock(), SETS.rustRock()]);
   }
-  gear(x, y, z, s) { const p = new Parts(); p.add(new THREE.CylinderGeometry(1.2 * s, 1.2 * s, 0.4 * s, 16), 0x8a6a50, {}); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; p.add(new THREE.BoxGeometry(0.5 * s, 0.4 * s, 0.5 * s), 0x8a6a50, { p: [Math.cos(a) * 1.35 * s, 0, Math.sin(a) * 1.35 * s], r: [0, -a, 0] }); } const m = mesh(p.merge(), vcMat({ metalness: 0.6, roughness: 0.5, flatShading: true })); m.position.set(x, y, z); m.rotation.x = Math.PI / 2; this.scene.add(m); return { m, s, spin: (Math.random() > 0.5 ? 1 : -1) * (0.4 + Math.random() * 0.3) }; }
+  gear(x, y, z, s) { const p = new Parts(); p.add(softCylinder(1.2 * s, 1.2 * s, 0.4 * s, 16), 0x8a6a50, {}); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; p.add(softBox(0.5 * s, 0.4 * s, 0.5 * s), 0x8a6a50, { p: [Math.cos(a) * 1.35 * s, 0, Math.sin(a) * 1.35 * s], r: [0, -a, 0] }); } const m = mesh(p.merge(), vcMat({ metalness: 0.6, roughness: 0.5 })); m.position.set(x, y, z); m.rotation.x = Math.PI / 2; this.scene.add(m); return { m, s, spin: (Math.random() > 0.5 ? 1 : -1) * (0.4 + Math.random() * 0.3) }; }
   rods_() {
     const { F, game } = this; const mk = (x, y, z, id) => { const rod = new LightningRod(this.scene, new THREE.Vector3(x, y, z), id, game); rod.onLatch = (rr) => this.onLatch?.(rr); this.rods.push(rod); return rod; };
     this.rodA = mk(-7, F.heightAt(-7, 9), 9, 'A'); this.rodB = mk(-12, 7.1, -10.5, 'B'); this.rodC = mk(13, 7.1, -9, 'C');
@@ -85,7 +86,7 @@ export class FactoryWorld extends ChapterBase {
   machines() {
     const { F, scene, terrain } = this; this.liftBase = new THREE.Vector3(-14, F.heightAt(-14, -2), -2); this.lift = new Lift(this.liftBase, 7.2, terrain); scene.add(this.lift.group, this.lift.frame); terrain.addSurface(this.lift.surface);
     this.cat1 = new DiscSurface(-12.5, -5.5, 3.2, 7.2); this.cat2 = new DiscSurface(-8, -9, 4.2, 7.2); this.cat3 = new DiscSurface(15, -9, 3.6, 7.2); [this.cat1, this.cat2, this.cat3].forEach((s) => terrain.addSurface(s));
-    const cp = new Parts(); for (const [x, z, r] of [[-12.5, -5.5, 3.3], [-8, -9, 4.3], [15, -9, 3.7]]) { cp.add(new THREE.CylinderGeometry(r, r, 0.3, 20), 0x6a6a74, { p: [x, 7.05, z] }); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; cp.add(new THREE.CylinderGeometry(0.06, 0.06, 1, 5), 0xb87333, { p: [x + Math.cos(a) * r, 7.7, z + Math.sin(a) * r] }); } cp.add(new THREE.CylinderGeometry(0.3, 0.3, 7, 8), 0x5a5a68, { p: [x, 3.5, z] }); }
+    const cp = new Parts(); for (const [x, z, r] of [[-12.5, -5.5, 3.3], [-8, -9, 4.3], [15, -9, 3.7]]) { cp.add(softCylinder(r, r, 0.3, 20), 0x6a6a74, { p: [x, 7.05, z] }); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; cp.add(softCylinder(0.06, 0.06, 1, 5), 0xb87333, { p: [x + Math.cos(a) * r, 7.7, z + Math.sin(a) * r] }); } cp.add(softCylinder(0.3, 0.3, 7, 8), 0x5a5a68, { p: [x, 3.5, z] }); }
     scene.add(mesh(cp.merge(), vcMat({ metalness: 0.5, roughness: 0.6 }))); this.belt = new Conveyor(scene, terrain, -3.5, 12.5, -9, 7.2);
     this.updaters.push((dt, t) => { const L = this.lift, p = this.game.player; const riding = Math.hypot(p.pos.x - L.pos.x, p.pos.z - L.pos.z) < 2.3 && p.pos.y > L.group.position.y - 0.6 && p.pos.y < L.group.position.y + 1.5; L.update(dt, this.rodA.on, riding, 0); this.belt.update(dt, this.rodB.on); });
     this.glints.push(this.glint(-8, 8.3, -10.5, 'c4c', 'Notebook page')); this.glints.push(this.glint(15, 8.3, -10.5, 'c4d', 'Mayor memory'));
@@ -93,12 +94,12 @@ export class FactoryWorld extends ChapterBase {
   plaza() {
     const { F, scene, terrain } = this; const gy = F.heightAt(0, -12);
     // the Great Engine door
-    const dp = new THREE.Group(); dp.position.set(0, gy, -12); const dm = mesh(new THREE.BoxGeometry(7.5, 6, 0.8), std({ color: 0x8a7a6a, metalness: 0.7, roughness: 0.45 })); dm.position.y = 3; dp.add(dm); for (let i = 0; i < 3; i++) { const g = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.18, 8, 16), new THREE.MeshStandardMaterial({ color: 0xb87333, metalness: 0.8, roughness: 0.4, emissive: 0x000000 })); g.position.set(-2.4 + i * 2.4, 3.2, 0.5); dp.add(g); (this.doorLamps ??= []).push(g); } scene.add(dp); this.door = dp; this.doorCol = [terrain.addCollider({ x: -2.5, z: -12, r: 1.7 }), terrain.addCollider({ x: 0, z: -12, r: 1.7 }), terrain.addCollider({ x: 2.5, z: -12, r: 1.7 })];
+    const dp = new THREE.Group(); dp.position.set(0, gy, -12); const dm = mesh(softBox(7.5, 6, 0.8), std({ color: 0x8a7a6a, metalness: 0.7, roughness: 0.45 })); dm.position.y = 3; dp.add(dm); for (let i = 0; i < 3; i++) { const g = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.18, 8, 16), new THREE.MeshStandardMaterial({ color: 0xb87333, metalness: 0.8, roughness: 0.4, emissive: 0x000000 })); g.position.set(-2.4 + i * 2.4, 3.2, 0.5); dp.add(g); (this.doorLamps ??= []).push(g); } scene.add(dp); this.door = dp; this.doorCol = [terrain.addCollider({ x: -2.5, z: -12, r: 1.7 }), terrain.addCollider({ x: 0, z: -12, r: 1.7 }), terrain.addCollider({ x: 2.5, z: -12, r: 1.7 })];
     // the Great Jar
     const jx = 0, jz = -21, jy = F.heightAt(jx, jz); this.jarPos = new THREE.Vector3(jx, jy, jz); const jg = new THREE.Group(); jg.position.set(jx, jy + 0.2, jz); scene.add(jg); this.jar = jg;
     const glass = new THREE.MeshStandardMaterial({ color: 0xe0f0ff, transparent: true, opacity: 0.2, roughness: 0.04, side: THREE.DoubleSide, depthWrite: false, emissive: 0x88aadd, emissiveIntensity: 0.18 }); const gm = new THREE.Mesh(new THREE.LatheGeometry([[0.001, 0], [2.4, 0.05], [3.0, 1], [3.1, 3.4], [2.5, 5.2], [1.4, 6], [1.1, 6.4]].map((q) => new THREE.Vector2(q[0], q[1])), 30), glass); gm.renderOrder = 4; jg.add(gm);
-    const brass = std({ color: 0xc6a05a, metalness: 0.9, roughness: 0.3 }); jg.add(mesh(new THREE.CylinderGeometry(2.8, 3.1, 0.5, 26), brass)); this.lid = new THREE.Group(); this.lid.position.y = 6.4; jg.add(this.lid); this.lid.add(mesh(new THREE.CylinderGeometry(1.5, 1.3, 0.7, 20), brass));
-    this.orbs = []; const oc = [0xffd35a, 0x7fc8ff, 0xf0f8ff, 0xd0a8ff, 0x9fe8b8, 0xff9a6a]; for (let i = 0; i < 6; i++) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 10), new THREE.MeshBasicMaterial({ color: oc[i] })); o.userData.a = (i / 6) * TAU; jg.add(o); this.orbs.push(o); } this.jarLight = new THREE.PointLight(0xffe0a0, 2, 18, 2); this.jarLight.position.y = 3; jg.add(this.jarLight);
+    const brass = std({ color: 0xc6a05a, metalness: 0.9, roughness: 0.3 }); jg.add(mesh(softCylinder(2.8, 3.1, 0.5, 26), brass)); this.lid = new THREE.Group(); this.lid.position.y = 6.4; jg.add(this.lid); this.lid.add(mesh(softCylinder(1.5, 1.3, 0.7, 20), brass));
+    this.orbs = []; const oc = [0xffd35a, 0x7fc8ff, 0xf0f8ff, 0xd0a8ff, 0x9fe8b8, 0xff9a6a]; for (let i = 0; i < 6; i++) { const o = new THREE.Mesh(softSphere(0.45, 14, 10), new THREE.MeshBasicMaterial({ color: oc[i] })); o.userData.a = (i / 6) * TAU; jg.add(o); this.orbs.push(o); } this.jarLight = new THREE.PointLight(0xffe0a0, 2, 18, 2); this.jarLight.position.y = 3; jg.add(this.jarLight);
     terrain.addCollider({ x: jx, z: jz, r: 3.0, y0: jy - 1, y1: jy + 8, cam: { r: 2.6, y0: jy, y1: jy + 8 } });
     this.mirror = new SunMirror(scene, new THREE.Vector3(-8, F.heightAt(-8, -19), -19), this.weather, terrain); scene.add(this.mirror.group); this.mirror.yaw = 1.57; this.mirrors.push(this.mirror); this.ownRainbow = false; terrain.addCollider({ x: -8, z: -19, r: 1.1 });
     this.glints.push(this.glint(7, F.heightAt(7, -18) + 1, -18, 'c4a', 'Hugged thunder')); this.glints.push(this.glint(-3, F.heightAt(-3, 4) + 1, 4, 'c4b', 'Lightning lullaby'));

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { softCone, softCylinder, softSphere } from '../gfx/Soft.js';
 import { std } from '../gfx/Mat.js';
 import { Settings } from '../core/Settings.js';
 import { clamp, lerp, smoothstep } from '../core/Utils.js';
@@ -66,16 +67,16 @@ export class Opening {
 
   // ------------------------------------------------------------------ scene
   build() {
-    const puff = this.geo(new THREE.SphereGeometry(1, 14, 10));
+    const puff = this.geo(softSphere(1, 14, 10));
     const mkCloud = (col, k) => { const gr = new THREE.Group(), m = this.mat(std({ color: col, roughness: 0.95 })); for (const [x, y, z, s] of [[0, 0, 0, 1.45], [1.3, -0.25, 0.2, 1.05], [-1.3, -0.3, 0.1, 1.1], [0.55, 0.6, -0.2, 0.95], [-0.55, 0.5, 0.3, 0.9], [2.1, -0.45, 0, 0.7], [-2.1, -0.5, -0.1, 0.72]]) { const s1 = new THREE.Mesh(puff, m); s1.position.set(x * k, y * k, z * k); s1.scale.setScalar(s * k); s1.castShadow = true; gr.add(s1); } return gr; };
     const E = this.els = [];
     // 0 rain cloud (far left)
     { const p = this.at(-7, 7.6, -8), gr = this.add(mkCloud(0xf2f4ff, 1)); gr.position.copy(p); E.push({ id: 'rain', p, home: p.clone(), gr, col: 0x8fd0ff, r: 1.6, s: 1 }); }
     // 1 the sun: an orb pouring a beam of light onto the island
     { const p = this.at(3.2, 12.5, -12), gr = this.add(new THREE.Group()); gr.position.copy(p);
-      const orb = new THREE.Mesh(this.geo(new THREE.SphereGeometry(1.25, 20, 14)), this.mat(new THREE.MeshBasicMaterial({ color: 0xffe07a, fog: false }))); gr.add(orb);
+      const orb = new THREE.Mesh(this.geo(softSphere(1.25, 20, 14)), this.mat(new THREE.MeshBasicMaterial({ color: 0xffe07a, fog: false }))); gr.add(orb);
       const halo = new THREE.Mesh(puff, this.mat(new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))); halo.scale.setScalar(2.2); gr.add(halo);
-      const beam = this.add(new THREE.Mesh(this.geo(new THREE.CylinderGeometry(0.32, 1, 1, 24, 1, true)), this.mat(new THREE.MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }))));
+      const beam = this.add(new THREE.Mesh(this.geo(softCylinder(0.32, 1, 1, 24, 1, true)), this.mat(new THREE.MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }))));
       const gp = this.at(2.2, 0, -5.5); gp.y = this.ground(gp.x, gp.z) + 0.06;
       const glow = this.add(new THREE.Mesh(this.geo(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2)), this.mat(new THREE.MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })))); glow.position.copy(gp);
       E.push({ id: 'sun', p, home: p.clone(), gr, col: 0xffd75a, r: 1.4, s: 1, beam, glow, gp }); }
@@ -89,9 +90,9 @@ export class Opening {
     // ---- thieves: shadow-gliders with a hooded rider and a glass jar each (pure silhouettes, glowing eyes)
     const ink = this.mat(new THREE.MeshBasicMaterial({ color: 0x16111e, side: THREE.DoubleSide, fog: false })), eyeM = this.mat(new THREE.MeshBasicMaterial({ color: 0xfff0a0, fog: false }));
     const half = new THREE.Shape(); half.moveTo(0, 0.3); half.quadraticCurveTo(1.1, 0.62, 2.4, 0.15); half.lineTo(1.8, -0.06); half.lineTo(1.35, -0.32); half.lineTo(0.85, -0.16); half.lineTo(0.4, -0.48); half.lineTo(0, -0.36); half.lineTo(0, 0.3);
-    const wingG = this.geo(new THREE.ShapeGeometry(half).rotateX(Math.PI / 2)), bodyG = this.geo(new THREE.ConeGeometry(0.4, 1.0, 10)), hoodG = this.geo(new THREE.SphereGeometry(0.36, 12, 10)), peakG = this.geo(new THREE.ConeGeometry(0.2, 0.55, 8)), eyeG = this.geo(new THREE.SphereGeometry(0.065, 8, 6));
+    const wingG = this.geo(new THREE.ShapeGeometry(half).rotateX(Math.PI / 2)), bodyG = this.geo(softCone(0.4, 1.0, 10)), hoodG = this.geo(softSphere(0.36, 12, 10)), peakG = this.geo(softCone(0.2, 0.55, 8)), eyeG = this.geo(softSphere(0.065, 8, 6));
     const glassM = this.mat(new THREE.MeshStandardMaterial({ color: 0xd8f0ff, transparent: true, opacity: 0.3, roughness: 0.06, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide })), rimM = this.mat(new THREE.MeshStandardMaterial({ color: 0xc4e4ff, roughness: 0.2 })), corkM = this.mat(new THREE.MeshStandardMaterial({ color: 0x9a6a3a, roughness: 0.9 }));
-    const jarG = this.geo(new THREE.CylinderGeometry(0.4, 0.36, 0.9, 18, 1, true)), rimG = this.geo(new THREE.TorusGeometry(0.4, 0.055, 6, 18).rotateX(Math.PI / 2)), botG = this.geo(new THREE.CircleGeometry(0.36, 18).rotateX(Math.PI / 2)), corkG = this.geo(new THREE.CylinderGeometry(0.31, 0.26, 0.2, 12));
+    const jarG = this.geo(softCylinder(0.4, 0.36, 0.9, 18, 1, true)), rimG = this.geo(new THREE.TorusGeometry(0.4, 0.055, 6, 18).rotateX(Math.PI / 2)), botG = this.geo(new THREE.CircleGeometry(0.36, 18).rotateX(Math.PI / 2)), corkG = this.geo(softCylinder(0.31, 0.26, 0.2, 12));
     const ropeM = this.mat(new THREE.LineBasicMaterial({ color: 0x16111e, fog: false }));
     this.thieves = E.map((el, i) => {
       const side = i % 2 ? 1 : -1, g = this.add(new THREE.Group()); g.scale.setScalar(1.15); g.rotation.order = 'YXZ';

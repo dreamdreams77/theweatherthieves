@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { softSphere } from '../gfx/Soft.js';
 import { Parts, mesh, vcMat, puff } from '../world/Build.js';
 import { Face } from '../characters/Face.js';
 import { std } from '../gfx/Mat.js';
@@ -27,7 +28,7 @@ export class Cloud {
     // face
     this.face = new Face({ r: size * 0.52, skin: 0xfdfdff, eyeColor: 0x405074, eyeX: 0.36, eyeY: 0.12, eyeR: 0.27, brow: 0x6a7490, mouthY: -0.34, mouthW: 0.2, blush: 0xff9aa8, sclera: 0xffffff });
     this.faceG = new THREE.Group(); this.faceG.position.set(0, size * 0.1, size * 0.62); this.faceG.add(this.face.group); this.group.add(this.faceG);
-    const fp = new THREE.Mesh(new THREE.SphereGeometry(size * 0.52, 20, 14), std({ color: 0xfafcff, roughness: 1, emissive: 0x8a96b8, emissiveIntensity: 0.15 })); this.faceG.add(fp);
+    const fp = new THREE.Mesh(softSphere(size * 0.52, 20, 14), std({ color: 0xfafcff, roughness: 1, emissive: 0x8a96b8, emissiveIntensity: 0.15 })); this.faceG.add(fp);
     this.face.set('neutral');
     this.group.position.copy(this.pos); scene.add(this.group);
     // rain

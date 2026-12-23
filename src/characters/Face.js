@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { softSphere } from '../gfx/Soft.js';
 import { std } from '../gfx/Mat.js';
 import { clamp, damp, lerp } from '../core/Utils.js';
 
@@ -36,16 +37,16 @@ export class Face {
       const ex = eyeX * r * s, ey = eyeY * r, ez = surf(ex, ey, -eR * 0.12);
       const eg = new THREE.Group(); eg.position.set(ex, ey, ez);
       eg.lookAt(ex * 1.2, ey * 0.7, ez + 2); // face outward along sphere normal-ish
-      const sc = new THREE.Mesh(new THREE.SphereGeometry(eR, 14, 10), scl); sc.scale.set(1, 1.08 * eyeSq, 0.62); eg.add(sc);
+      const sc = new THREE.Mesh(softSphere(eR, 14, 10), scl); sc.scale.set(1, 1.08 * eyeSq, 0.62); eg.add(sc);
       const ball = new THREE.Group(); eg.add(ball);
-      const ir = new THREE.Mesh(new THREE.SphereGeometry(eR * 0.66, 12, 8), iris); ir.scale.set(1, 1.05, 0.22); ir.position.z = eR * 0.5; ball.add(ir);
+      const ir = new THREE.Mesh(softSphere(eR * 0.66, 12, 8), iris); ir.scale.set(1, 1.05, 0.22); ir.position.z = eR * 0.5; ball.add(ir);
       const pu = new THREE.Mesh(new THREE.CircleGeometry(eR * 0.34, 16), dark); pu.position.z = eR * 0.5 + eR * 0.66 * 0.22 + 0.002; ball.add(pu);
       const hl = new THREE.Mesh(new THREE.CircleGeometry(eR * 0.14, 10), white); hl.position.set(eR * 0.2, eR * 0.24, pu.position.z + 0.002); ball.add(hl);
       const hl2 = new THREE.Mesh(new THREE.CircleGeometry(eR * 0.07, 8), white); hl2.position.set(-eR * 0.18, -eR * 0.2, pu.position.z + 0.002); ball.add(hl2);
       const lidP = new THREE.Group(); eg.add(lidP);
-      const lid = new THREE.Mesh(new THREE.SphereGeometry(lidR, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), skinM); lid.scale.set(1, 1, 0.78); lid.castShadow = false; lidP.add(lid);
+      const lid = new THREE.Mesh(softSphere(lidR, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), skinM); lid.scale.set(1, 1, 0.78); lid.castShadow = false; lidP.add(lid);
       const lowP = new THREE.Group(); eg.add(lowP);
-      const low = new THREE.Mesh(new THREE.SphereGeometry(lidR, 14, 7, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), skinM); low.scale.set(1, 1, 0.78); lowP.add(low);
+      const low = new THREE.Mesh(softSphere(lidR, 14, 7, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), skinM); low.scale.set(1, 1, 0.78); lowP.add(low);
       this.group.add(eg);
       // brow
       const br = new THREE.Mesh(new THREE.CapsuleGeometry(0.05 * r, 0.42 * r * browW, 4, 8), browM); br.rotation.z = Math.PI / 2;
@@ -58,9 +59,9 @@ export class Face {
     this.mouthR = mouthW * r;
     this.arc = new THREE.Mesh(new THREE.TorusGeometry(1, 0.075, 6, 20, Math.PI), std({ color: 0x4a2430, roughness: 0.6 }));
     this.mouthG.add(this.arc);
-    this.hole = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0x3a1018 }));
+    this.hole = new THREE.Mesh(softSphere(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0x3a1018 }));
     this.hole.scale.set(1, 0.1, 0.25); this.mouthG.add(this.hole);
-    this.tongue = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xe8626f }));
+    this.tongue = new THREE.Mesh(softSphere(1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xe8626f }));
     this.mouthG.add(this.tongue);
     this.group.add(this.mouthG);
     // cheeks

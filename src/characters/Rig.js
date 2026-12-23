@@ -15,8 +15,8 @@ export function inked(parent, geo, mat, { p = [0, 0, 0], s = [1, 1, 1], r = [0, 
 }
 export const cmat = (color, o = {}) => std({ color, roughness: 0.6, ...o }, { rim: 0.35 });
 export function node(parent, name, x = 0, y = 0, z = 0) { const n = new THREE.Group(); n.name = name; n.position.set(x, y, z); parent.add(n); return n; }
-export const capsule = (r, len) => new THREE.CapsuleGeometry(r, len, 6, 12);
-export function lathe(pts, seg = 20) { return new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p[0], p[1])), seg); }
+export const capsule = (r, len) => new THREE.CapsuleGeometry(r, len, 8, 20);
+export function lathe(pts, seg = 32) { return new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p[0], p[1])), seg); }
 
 /** Chain-follow cloth ribbon (scarf / coat tail). Positions are simulated in world space. */
 export class Ribbon {

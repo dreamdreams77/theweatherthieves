@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { softCone, softCylinder, softGem, softRock, softSphere } from '../gfx/Soft.js';
 import { Progress } from './Progress.js';
 import { std } from '../gfx/Mat.js';
 import { rng, TAU, damp } from './Utils.js';
@@ -18,14 +19,14 @@ class Target {
   constructor(scene, type, pos) {
     this.type = type; this.pos = pos.clone().add(new THREE.Vector3(0, 0.9, 0)); this.radius = 1.0; this.p = 0; this.done = false; const col = LOOK[type][0];
     this.g = new THREE.Group(); this.g.position.copy(pos); scene.add(this.g);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 0.35, 12), std({ color: 0x9a94a6, roughness: 0.9 })); base.position.y = 0.17; base.castShadow = true; this.g.add(base);
+    const base = new THREE.Mesh(softCylinder(0.55, 0.7, 0.35, 12), std({ color: 0x9a94a6, roughness: 0.9 })); base.position.y = 0.17; base.castShadow = true; this.g.add(base);
     this.icon = new THREE.Group(); this.icon.position.y = 1.0; this.g.add(this.icon); const m = std({ color: col, emissive: col, emissiveIntensity: 0.35, roughness: 0.4 });
-    if (type === 'wind') { for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.7, 3), m); b.position.set(Math.cos(i * 1.57) * 0.32, Math.sin(i * 1.57) * 0.32, 0); b.rotation.z = i * 1.57 - Math.PI / 2; this.icon.add(b); } const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1, 6), std({ color: 0x7a5a42 })); pole.position.y = 0.5; this.g.add(pole); }
-    else if (type === 'rain') { const pod = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 12), m); pod.scale.set(1, 1.25, 1); this.icon.add(pod); this.pod = pod; }
-    else if (type === 'frost') { const b = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), new THREE.MeshStandardMaterial({ color: 0x7fd0f0, transparent: true, opacity: 0.6, roughness: 0.05, emissive: 0x3a90c0, emissiveIntensity: 0.3 })); this.icon.add(b); this.bub = b; }
-    else { for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.38 - i * 0.08, 0), std({ color: 0x9a94a6, roughness: 0.9, flatShading: true })); s.position.y = -0.3 + i * 0.4; this.icon.add(s); } this.cap = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 8, 0, TAU, 0, Math.PI / 2), std({ color: 0xffffff, roughness: 0.9 })); this.cap.position.y = 0.55; this.cap.scale.setScalar(0.01); this.icon.add(this.cap); }
+    if (type === 'wind') { for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(softCone(0.22, 0.7, 3), m); b.position.set(Math.cos(i * 1.57) * 0.32, Math.sin(i * 1.57) * 0.32, 0); b.rotation.z = i * 1.57 - Math.PI / 2; this.icon.add(b); } const pole = new THREE.Mesh(softCylinder(0.04, 0.04, 1, 6), std({ color: 0x7a5a42 })); pole.position.y = 0.5; this.g.add(pole); }
+    else if (type === 'rain') { const pod = new THREE.Mesh(softSphere(0.38, 16, 12), m); pod.scale.set(1, 1.25, 1); this.icon.add(pod); this.pod = pod; }
+    else if (type === 'frost') { const b = new THREE.Mesh(softSphere(0.42, 18, 14), new THREE.MeshStandardMaterial({ color: 0x7fd0f0, transparent: true, opacity: 0.6, roughness: 0.05, emissive: 0x3a90c0, emissiveIntensity: 0.3 })); this.icon.add(b); this.bub = b; }
+    else { for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(softRock(0.38 - i * 0.08, 0), std({ color: 0x9a94a6, roughness: 0.9 })); s.position.y = -0.3 + i * 0.4; this.icon.add(s); } this.cap = new THREE.Mesh(softSphere(0.45, 14, 8, 0, TAU, 0, Math.PI / 2), std({ color: 0xffffff, roughness: 0.9 })); this.cap.position.y = 0.55; this.cap.scale.setScalar(0.01); this.icon.add(this.cap); }
     this.ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.06, 6, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.8 })); this.ring.rotation.x = Math.PI / 2; this.ring.position.y = 0.38; this.g.add(this.ring);
-    this.beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 14, 6, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false })); this.beacon.position.y = 7; this.g.add(this.beacon);
+    this.beacon = new THREE.Mesh(softCylinder(0.05, 0.05, 14, 6, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false })); this.beacon.position.y = 7; this.g.add(this.beacon);
   }
   weather(dt, w) {
     if (this.done) return; const gust = w.wind.clone().sub(w.breeze).length();
@@ -53,8 +54,8 @@ export class Trials {
     const g = this.game; this.cancel(true); if (this.stone) { g.scene.remove(this.stone); _free(this.stone); this.stone = null; }
     const sp = g.world.spawn || [3, 8], n = g.chapterNo; if (!TRIALS[n]) return; let x = sp[0] + 4, z = sp[1] - 3; for (let i = 0; i < 16; i++) { const y = g.terrain.groundAt(x, z, 200); if (y && !g.terrain.colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1.2) && !(g.world.npcs || []).some((n) => Math.hypot((n.home || n.pos).x - x, (n.home || n.pos).z - z) < 4)) break; /* keep clear of where the cast stand */ x = sp[0] + Math.cos(i) * (3 + i * 0.4); z = sp[1] + Math.sin(i) * (3 + i * 0.4); }
     const y = g.terrain.groundAt(x, z, 200)?.y ?? 0; const s = new THREE.Group(); s.position.set(x, y, z);
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8, 0), std({ color: 0xa59cae, roughness: 0.9, flatShading: true })); rock.scale.set(0.8, 1.6, 0.6); rock.position.y = 1.1; rock.castShadow = true; s.add(rock);
-    this.gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x9fe8ff, emissiveIntensity: 1.2 })); this.gem.position.y = 2.75; s.add(this.gem);
+    const rock = new THREE.Mesh(softRock(0.8, 0), std({ color: 0xa59cae, roughness: 0.9 })); rock.scale.set(0.8, 1.6, 0.6); rock.position.y = 1.1; rock.castShadow = true; s.add(rock);
+    this.gem = new THREE.Mesh(softGem(0.28, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x9fe8ff, emissiveIntensity: 1.2 })); this.gem.position.y = 2.75; s.add(this.gem);
     g.scene.add(s); this.stone = s; this.stonePos = new THREE.Vector3(x, y, z); g.terrain.addCollider({ x, z, r: 0.7 }); this.paintGem();
   }
   paintGem() { const b = this.best(this.game.chapterNo); const c = b?.medal ? MEDAL_COL[b.medal] : 0x9fe8ff; this.gem.material.color.setHex(c); this.gem.material.emissive.setHex(c); }

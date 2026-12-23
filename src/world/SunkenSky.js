@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { softBox, softCylinder, softGem, softIco, softRock, softSphere } from '../gfx/Soft.js';
 import { Island } from './Island.js';
 import { ChapterBase } from './ChapterBase.js';
 import { BridgeSurface } from './Terrain.js';
@@ -41,15 +42,15 @@ export class SunkenSky extends ChapterBase {
       const isl = new Island({ x, y, z, r: rad, seed: 50 + k, hill: 1.5, depth: rad * 1.3, grass: [0x56a07c, 0x9acb8a], tint: new THREE.Color(r() > 0.5 ? 0xd9b25a : 0x6ac0a0) }, { mobile: true });
       const g = isl.build(); this.scene.add(g); g.traverse((o) => { if (o.isMesh) { o.castShadow = false; } });
       const p = new Parts(); for (let t = 0; t < 6 + (rad / 4 | 0); t++) { const th = r() * TAU, rho = Math.sqrt(r()) * rad * 0.8, tx = Math.cos(th) * rho, tz = Math.sin(th) * rho, ty = isl.heightAt(x + tx, z + tz) - y; if (ty === -Infinity) continue; const tall = 2 + r() * 4;
-        p.add(new THREE.CylinderGeometry(0.15, 0.3, tall, 5), 0x6b4a3a, { p: [tx, ty + tall / 2, tz] }); p.add(new THREE.IcosahedronGeometry(1.2 + r() * 1.2, 1), [0x58b98c, 0xe58ab4, 0x3f9a78][(r() * 3) | 0], { p: [tx, ty + tall + 0.6, tz], jitter: 0.2 }); }
+        p.add(softCylinder(0.15, 0.3, tall, 5), 0x6b4a3a, { p: [tx, ty + tall / 2, tz] }); p.add(softIco(1.2 + r() * 1.2, 1), [0x58b98c, 0xe58ab4, 0x3f9a78][(r() * 3) | 0], { p: [tx, ty + tall + 0.6, tz], jitter: 0.2 }); }
       if (p.list.length) { const tm = mesh(p.merge(), mat); tm.position.set(x, y, z); this.scene.add(tm); }
       if (r() > 0.45) { const rf = new Props.RisingFall(this.scene, x + rad * 0.3, y + 0.2, z, { height: 15 + r() * 25, radius: 0.9, quality: q, seed: k }); this.risingFalls.push(rf); this.cloudRefill.push(rf.top); }
     }
     // colossal ring ruin
-    const rp = new Parts(); for (let i = 0; i < 40; i++) { const a = (i / 40) * TAU; if (i > 29 && i < 34) continue; rp.add(new THREE.BoxGeometry(5, 6, 8), 0xa59cae, { p: [Math.cos(a) * 40, Math.sin(a) * 40, 0], r: [0, 0, a], jitter: 0.25 }); }
-    const ring = mesh(rp.merge(), vcMat({ roughness: 1, flatShading: true }), { castShadow: false }); ring.position.set(-70, 22, -135); ring.rotation.y = 0.5; this.scene.add(ring);
+    const rp = new Parts(); for (let i = 0; i < 40; i++) { const a = (i / 40) * TAU; if (i > 29 && i < 34) continue; rp.add(softBox(5, 6, 8), 0xa59cae, { p: [Math.cos(a) * 40, Math.sin(a) * 40, 0], r: [0, 0, a], jitter: 0.25 }); }
+    const ring = mesh(rp.merge(), vcMat({ roughness: 1 }), { castShadow: false }); ring.position.set(-70, 22, -135); ring.rotation.y = 0.5; this.scene.add(ring);
     // sleeping cloud whale
-    const wp = new Parts(); for (let i = 0; i < 16; i++) { const t = i / 15; wp.add(new THREE.IcosahedronGeometry(9 - Math.abs(t - 0.4) * 7 * 0.7 + (i % 3), 2), 0xf4f6ff, { p: [t * 80 - 40, Math.sin(t * 3) * 3, ((i % 2) - 0.5) * 4], s: [1.5, 0.9, 1], jitter: 0.1 }); }
+    const wp = new Parts(); for (let i = 0; i < 16; i++) { const t = i / 15; wp.add(softIco(9 - Math.abs(t - 0.4) * 7 * 0.7 + (i % 3), 2), 0xf4f6ff, { p: [t * 80 - 40, Math.sin(t * 3) * 3, ((i % 2) - 0.5) * 4], s: [1.5, 0.9, 1], jitter: 0.1 }); }
     const whale = mesh(wp.merge(), std({ vertexColors: true, roughness: 1, emissive: 0x8a96b8, emissiveIntensity: 0.25 }), { castShadow: false }); const wg = new THREE.Group(); wg.add(whale);
     const wf = new Face({ r: 7, skin: 0xfdfdff, eyeColor: 0x405074, eyeX: 0.4, eyeY: 0.05, eyeR: 0.3, brow: 0x6a7490, mouthY: -0.35, mouthW: 0.3 }); wf.group.position.set(-38, 1, 8); wf.group.rotation.y = -0.5; wf.set('sleepy', { open: 0 }); wg.add(wf.group);
     wg.position.set(95, -8, -170); wg.rotation.y = -0.4; this.scene.add(wg); this.whale = { group: wg, face: wf }; this.updaters.push((dt, t) => { wg.position.y = -8 + Math.sin(t * 0.25) * 1.5; wf.update(dt, t); });
@@ -65,18 +66,18 @@ export class SunkenSky extends ChapterBase {
     for (const [x, z] of lp) { const l = Props.lanternPost(2.6); this.place(l, H, x, z, Math.atan2(-x, -z) + 1.2, 1); this.lamps.push(l.userData.lamp); terrain.addCollider({ x, z, r: 0.2 }); }
     // stepping stones from cottage to bridge
     const sp = new Parts(); for (let i = 0; i < 12; i++) { const t = i / 11, x = lerp(-3.2, -11.3, t) + Math.sin(i * 2) * 0.3, z = lerp(5.8, -6.2, t) + Math.cos(i * 1.7) * 0.3, y = H.heightAt(x, z); if (y === -Infinity) continue;
-      sp.add(new THREE.CylinderGeometry(0.55, 0.62, 0.14, 9), 0xa59cae, { p: [x, y, z], jitter: 0.3, s: [1 + Math.sin(i) * 0.2, 1, 1 + Math.cos(i) * 0.2] }); }
+      sp.add(softCylinder(0.55, 0.62, 0.14, 9), 0xa59cae, { p: [x, y, z], jitter: 0.3, s: [1 + Math.sin(i) * 0.2, 1, 1 + Math.cos(i) * 0.2] }); }
     scene.add(mesh(sp.merge(), vcMat({ roughness: 0.9 })));
     // bloom garden: standing stones + three Lanternblooms
     this.blooms = []; const bp = [[6.2, -1.2], [9.4, -3.2], [6.8, -6.2]];
     bp.forEach(([x, z], i) => { const parts = Flora.lanternbloom(); const b = new BloomPlant(parts, new THREE.Vector3(x, H.heightAt(x, z), z), i); b.group.rotation.y = i * 2; scene.add(b.group); b.pos.set(x, H.heightAt(x, z) + 1.2, z); b.radius = 1.4; weather.register(b); this.blooms.push(b); this.updaters.push((dt, t) => b.update(dt, t)); });
-    const st = new Parts(); const r = rng(8); for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, x = 7.8 + Math.cos(a) * 3.6, z = -3.5 + Math.sin(a) * 3.6, y = H.heightAt(x, z); if (y === -Infinity) continue; const hh = 1.1 + r() * 1.2; st.add(new THREE.BoxGeometry(0.7, hh, 0.45), 0xa59cae, { p: [x, y + hh / 2 - 0.1, z], r: [0.04, -a + r() * 0.2, 0.05], jitter: 0.25 }); terrain.addCollider({ x, z, r: 0.35 }); }
-    scene.add(mesh(st.merge(), vcMat({ roughness: 0.95, flatShading: true })));
+    const st = new Parts(); const r = rng(8); for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, x = 7.8 + Math.cos(a) * 3.6, z = -3.5 + Math.sin(a) * 3.6, y = H.heightAt(x, z); if (y === -Infinity) continue; const hh = 1.1 + r() * 1.2; st.add(softBox(0.7, hh, 0.45), 0xa59cae, { p: [x, y + hh / 2 - 0.1, z], r: [0.04, -a + r() * 0.2, 0.05], jitter: 0.25 }); terrain.addCollider({ x, z, r: 0.35 }); }
+    scene.add(mesh(st.merge(), vcMat({ roughness: 0.95 })));
     // pond (freezable) with tiny rock island + glint
     this.pond = { x: -3, z: -8, r: 3.6, y: H.heightAt(-3, -8) - 0.05, frost: 0, mesh: new THREE.Mesh(new THREE.CircleGeometry(3.6, 36).rotateX(-Math.PI / 2), waterMaterial()), pos: new THREE.Vector3(-3, H.heightAt(-3, -8) + 0.1, -8), radius: 3.6 };
     this.pond.mesh.position.set(-3, this.pond.y + 0.12, -8); scene.add(this.pond.mesh);
-    const pr = new Parts(); for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU, rr = 3.65 + r() * 0.3; pr.add(new THREE.DodecahedronGeometry(0.35 + r() * 0.3, 0), 0x8d8a96, { p: [-3 + Math.cos(a) * rr, this.pond.y + 0.1, -8 + Math.sin(a) * rr], s: [1, 0.7, 1], r: [r(), r(), r()], jitter: 0.3 }); }
-    pr.add(new THREE.DodecahedronGeometry(0.9, 0), 0x8d8a96, { p: [-3, this.pond.y + 0.2, -8], s: [1, 0.55, 1], jitter: 0.2 }); scene.add(mesh(pr.merge(), vcMat({ roughness: 0.95, flatShading: true })));
+    const pr = new Parts(); for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU, rr = 3.65 + r() * 0.3; pr.add(softRock(0.35 + r() * 0.3, 0), 0x8d8a96, { p: [-3 + Math.cos(a) * rr, this.pond.y + 0.1, -8 + Math.sin(a) * rr], s: [1, 0.7, 1], r: [r(), r(), r()], jitter: 0.3 }); }
+    pr.add(softRock(0.9, 0), 0x8d8a96, { p: [-3, this.pond.y + 0.2, -8], s: [1, 0.55, 1], jitter: 0.2 }); scene.add(mesh(pr.merge(), vcMat({ roughness: 0.95 })));
     // pond depression: lower terrain disc? (we keep ground; water overlays a shallow dish)
     this.pondSurface = { enabled: false, heightAt: (x, z) => (Math.hypot(x - -3, z - -8) < 3.5 ? this.pond.y + 0.2 : -Infinity), isIce: true }; terrain.addSurface(this.pondSurface);
     terrain.addCollider({ x: -3, z: -8, r: 3.3, y0: -9, y1: 0.3, pond: true }); this.pondCollider = terrain.colliders[terrain.colliders.length - 1];
@@ -95,10 +96,10 @@ export class SunkenSky extends ChapterBase {
     const fence = Props.fenceRun(7); this.place(fence, H, 2.2, 10.5, -0.4, 1); const sign = Props.signpost(); this.place(sign, H, -11, -4.2, 0.9, 1, 0, 0.2);
     const wc = Props.windChimes(); wc.position.copy(this.cottage.position).add(new THREE.Vector3(0.6, 2.9, 0.0)).add(new THREE.Vector3(Math.sin(0.7), 0, Math.cos(0.7)).multiplyScalar(2.5)); scene.add(wc); this.chimes.push(wc);
     const ll = Props.laundryLine(new THREE.Vector3(-9.2, this.on(H, -9.2, 7, 2.6), 7), new THREE.Vector3(-3.4, this.on(H, -3.4, 10.5, 2.8), 10.5), 6); scene.add(ll);
-    for (const [x, z] of [[-9.2, 7], [-3.4, 10.5]]) { const pole = mesh(new THREE.CylinderGeometry(0.06, 0.08, 3, 6), std({ color: 0x7a5a42 })); pole.position.set(x, this.on(H, x, z, 1.4), z); scene.add(pole); }
+    for (const [x, z] of [[-9.2, 7], [-3.4, 10.5]]) { const pole = mesh(softCylinder(0.06, 0.08, 3, 6), std({ color: 0x7a5a42 })); pole.position.set(x, this.on(H, x, z, 1.4), z); scene.add(pole); }
     this.laundry = ll;
     // sky mailbox, rain gauge
-    const gp = new Parts(); gp.add(new THREE.CylinderGeometry(0.16, 0.16, 1.1, 10, 1, true), 0xcfe8f0, { p: [0, 0.55, 0] }); gp.add(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 6), 0x7a5a42, { p: [0, 0.2, 0] });
+    const gp = new Parts(); gp.add(softCylinder(0.16, 0.16, 1.1, 10, 1, true), 0xcfe8f0, { p: [0, 0.55, 0] }); gp.add(softCylinder(0.03, 0.03, 0.5, 6), 0x7a5a42, { p: [0, 0.2, 0] });
     const gauge = mesh(gp.merge(), vcMat({ roughness: 0.2, metalness: 0.2, side: THREE.DoubleSide })); this.place(gauge, H, -4.3, 2.0, 0, 1.2);
     this.glintCottage = this.glint(-9.6, H.heightAt(-9.6, 7.8) + 0.9, 7.8, 'cottage', 'Cottage Glint');
   }
@@ -112,9 +113,9 @@ export class SunkenSky extends ChapterBase {
     this.ice = new IceBlock(new THREE.Vector3(gx + 0.2, this.on(B, gx, gz), gz), 1.15); scene.add(this.ice.group); this.ice.pos.set(gx, this.on(B, gx, gz) + 1.4, gz); weather.register(this.ice); terrain.addCollider({ x: gx, z: gz, r: 1.6 }); this.iceCollider = terrain.colliders[terrain.colliders.length - 1];
     this.updaters.push((dt, t) => this.ice.update(dt, t, weather)); this.sunTargets = [this.ice];
     // ruined statue of the first Weather Keeper
-    const sp = new Parts(); sp.add(new THREE.CylinderGeometry(1.1, 1.3, 0.8, 8), 0xa59cae, { p: [0, 0.4, 0], jitter: 0.2 }); sp.add(new THREE.CylinderGeometry(0.5, 0.8, 2.2, 8), 0xb3aabb, { p: [0, 1.9, 0], jitter: 0.2 }); sp.add(new THREE.SphereGeometry(0.45, 12, 10), 0xb3aabb, { p: [0, 3.3, 0] });
-    sp.add(new THREE.CylinderGeometry(0.13, 0.13, 1.5, 6), 0xb3aabb, { p: [0.6, 3.0, 0.4], r: [0.3, 0, -0.9] }); sp.add(new THREE.CylinderGeometry(0.4, 0.4, 0.7, 10, 1, true), 0x9fe8ff, { p: [1.3, 3.5, 0.9] }); sp.add(new THREE.SphereGeometry(0.5, 8, 6, 0, TAU, 0, 1.2), 0x7bc487, { p: [-0.3, 3.7, 0], s: [1.2, 0.6, 1.2] });
-    const stat = mesh(sp.merge(), vcMat({ roughness: 0.95, flatShading: true })); this.place(stat, B, -38.5, -14, 0.8, 1, 0, 1.1);
+    const sp = new Parts(); sp.add(softCylinder(1.1, 1.3, 0.8, 8), 0xa59cae, { p: [0, 0.4, 0], jitter: 0.2 }); sp.add(softCylinder(0.5, 0.8, 2.2, 8), 0xb3aabb, { p: [0, 1.9, 0], jitter: 0.2 }); sp.add(softSphere(0.45, 12, 10), 0xb3aabb, { p: [0, 3.3, 0] });
+    sp.add(softCylinder(0.13, 0.13, 1.5, 6), 0xb3aabb, { p: [0.6, 3.0, 0.4], r: [0.3, 0, -0.9] }); sp.add(softCylinder(0.4, 0.4, 0.7, 10, 1, true), 0x9fe8ff, { p: [1.3, 3.5, 0.9] }); sp.add(softSphere(0.5, 8, 6, 0, TAU, 0, 1.2), 0x7bc487, { p: [-0.3, 3.7, 0], s: [1.2, 0.6, 1.2] });
+    const stat = mesh(sp.merge(), vcMat({ roughness: 0.95 })); this.place(stat, B, -38.5, -14, 0.8, 1, 0, 1.1);
     // fairy mushroom ring with hidden glint
     for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, x = -39 + Math.cos(a) * 2.6, z = -25.5 + Math.sin(a) * 2.6; if (B.heightAt(x, z) === -Infinity) continue; const m = Flora.spotMushroom(80 + i, 0.55 + r() * 0.3, [0xb06ad8, 0xe86aa0][i % 2]); this.place(m, B, x, z, r() * 6); avoid.push([x, z, 0.7]); }
     this.glintRing = this.glint(-39, this.on(B, -39, -25.5, 0.9), -25.5, 'ring', 'Fairy Ring Glint');
@@ -142,11 +143,11 @@ export class SunkenSky extends ChapterBase {
     // lift colliders (frame posts) kept away from the platform footprint
     this.updaters.push((dt) => { const p = this.game.player, L = this.lift; const riding = Math.hypot(p.pos.x - L.pos.x, p.pos.z - L.pos.z) < 2.3 && p.pos.y > L.group.position.y - 0.6 && p.pos.y < L.group.position.y + 1.5; L.update(dt, (this.liftCharge ?? 0) >= 0.995, riding, this.liftCharge ?? 0); });
     const fl = Props.laundryLine(new THREE.Vector3(-22, this.on(C, -22, -52, 3.2), -52), new THREE.Vector3(-22, this.on(C, -22, -58, 3.6), -58), 5); scene.add(fl);
-    for (const [x, z] of [[-22, -52], [-22, -58]]) { const pole = mesh(new THREE.CylinderGeometry(0.06, 0.08, 4, 6), std({ color: 0x7a5a42 })); pole.position.set(x, this.on(C, x, z, 1.9), z); scene.add(pole); }
+    for (const [x, z] of [[-22, -52], [-22, -58]]) { const pole = mesh(softCylinder(0.06, 0.08, 4, 6), std({ color: 0x7a5a42 })); pole.position.set(x, this.on(C, x, z, 1.9), z); scene.add(pole); }
     // kites / flags on poles
-    for (const [x, z, col] of [[-8, -49, 0xe86a5a], [-12, -66, 0x4aa8a0], [-1.5, -54, 0xe8b23a]]) { const pole = mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.5, 6), std({ color: 0x7a5a42 })); this.place(pole, C, x, z, 0, 1, 1.75, 0.2);
+    for (const [x, z, col] of [[-8, -49, 0xe86a5a], [-12, -66, 0x4aa8a0], [-1.5, -54, 0xe8b23a]]) { const pole = mesh(softCylinder(0.05, 0.07, 3.5, 6), std({ color: 0x7a5a42 })); this.place(pole, C, x, z, 0, 1, 1.75, 0.2);
       const fg = new THREE.PlaneGeometry(1.4, 0.8, 8, 4); fg.translate(0.7, 0, 0); const fm = std({ color: col, side: THREE.DoubleSide, map: Tex_cloth() }, { sway: 1.4, amp: 1.5 }); const f = new THREE.Mesh(fg, fm); f.position.set(x, this.on(C, x, z, 3.0), z); f.castShadow = true; scene.add(f); }
-    for (let i = 0; i < 3; i++) { const wc = Props.windChimes(); const x = -12 + i * 4.5, z = -49.5; wc.position.set(x, this.on(C, x, z, 3.8), z); scene.add(wc); this.chimes.push(wc); const po = mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.9, 6), std({ color: 0x7a5a42 })); this.place(po, C, x, z, 0, 1, 1.9, 0.2); }
+    for (let i = 0; i < 3; i++) { const wc = Props.windChimes(); const x = -12 + i * 4.5, z = -49.5; wc.position.set(x, this.on(C, x, z, 3.8), z); scene.add(wc); this.chimes.push(wc); const po = mesh(softCylinder(0.05, 0.07, 3.9, 6), std({ color: 0x7a5a42 })); this.place(po, C, x, z, 0, 1, 1.9, 0.2); }
     const sign = Props.signpost(); this.place(sign, C, -19, -48.8, 0.5, 1, 0, 0.2); const l1 = Props.lanternPost(2.6, 0xffc46a); this.place(l1, C, -22.5, -47, 1.5, 1); this.lamps.push(l1.userData.lamp);
     this.glintRise = this.glint(-26, this.on(C, -26, -60, 1.0), -60, 'rise', 'Cliff Glint');
     this.scatterTrees(C, 7, 111, avoid, [SETS.pine(), SETS.common()]);
@@ -157,18 +158,18 @@ export class SunkenSky extends ChapterBase {
   buildSummit() {
     const { D, scene, terrain, weather, q } = this; const r = rng(88);
     const jp = new THREE.Vector3(26, this.on(D, 26, -62), -62); this.jarPos = jp.clone();
-    const dp = new Parts(); dp.add(new THREE.CylinderGeometry(4.2, 4.6, 0.6, 24), 0xa59cae, { p: [0, 0.3, 0], jitter: 0.15 }); dp.add(new THREE.CylinderGeometry(3.4, 3.7, 0.5, 24), 0xb3aabb, { p: [0, 0.8, 0], jitter: 0.15 });
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; dp.add(new THREE.BoxGeometry(0.5, 2.0, 0.5), 0xb3aabb, { p: [Math.cos(a) * 3.9, 1.5, Math.sin(a) * 3.9], jitter: 0.2 }); dp.add(new THREE.SphereGeometry(0.26, 8, 6), 0xff9a4a, { p: [Math.cos(a) * 3.9, 2.7, Math.sin(a) * 3.9] }); }
-    const dais = mesh(dp.merge(), vcMat({ roughness: 0.9, flatShading: true })); dais.position.copy(jp); scene.add(dais);
+    const dp = new Parts(); dp.add(softCylinder(4.2, 4.6, 0.6, 24), 0xa59cae, { p: [0, 0.3, 0], jitter: 0.15 }); dp.add(softCylinder(3.4, 3.7, 0.5, 24), 0xb3aabb, { p: [0, 0.8, 0], jitter: 0.15 });
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; dp.add(softBox(0.5, 2.0, 0.5), 0xb3aabb, { p: [Math.cos(a) * 3.9, 1.5, Math.sin(a) * 3.9], jitter: 0.2 }); dp.add(softSphere(0.26, 8, 6), 0xff9a4a, { p: [Math.cos(a) * 3.9, 2.7, Math.sin(a) * 3.9] }); }
+    const dais = mesh(dp.merge(), vcMat({ roughness: 0.9 })); dais.position.copy(jp); scene.add(dais);
     this.daisSurface = { enabled: true, heightAt: (x, z) => (Math.hypot(x - jp.x, z - jp.z) < 3.3 ? jp.y + 1.05 : Math.hypot(x - jp.x, z - jp.z) < 4.5 ? jp.y + 0.6 : -Infinity) }; terrain.addSurface(this.daisSurface);
     // glass jar
     const jg = new THREE.Group(); jg.position.set(jp.x, jp.y + 1.05, jp.z); scene.add(jg); this.jar = jg;
     const glass = new THREE.MeshStandardMaterial({ color: 0xcfeeff, transparent: true, opacity: 0.22, roughness: 0.04, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false, emissive: 0x6aa8c8, emissiveIntensity: 0.12 });
     const jm = new THREE.Mesh(new THREE.LatheGeometry([[0.001, 0], [1.5, 0.05], [1.75, 0.6], [1.8, 2.2], [1.55, 3.4], [1.0, 3.9], [0.85, 4.2]].map((p) => new THREE.Vector2(p[0], p[1])), 28), glass); jm.renderOrder = 4; jg.add(jm);
-    const brass = std({ color: 0xc6a05a, metalness: 0.9, roughness: 0.3 }); const base = mesh(new THREE.CylinderGeometry(1.8, 2.0, 0.4, 24), brass); base.position.y = 0.0; jg.add(base);
-    this.lid = new THREE.Group(); this.lid.position.y = 4.2; jg.add(this.lid); this.lid.add(mesh(new THREE.CylinderGeometry(1.0, 0.9, 0.5, 20), brass)); const kn = mesh(new THREE.SphereGeometry(0.28, 10, 8), brass); kn.position.y = 0.45; this.lid.add(kn);
+    const brass = std({ color: 0xc6a05a, metalness: 0.9, roughness: 0.3 }); const base = mesh(softCylinder(1.8, 2.0, 0.4, 24), brass); base.position.y = 0.0; jg.add(base);
+    this.lid = new THREE.Group(); this.lid.position.y = 4.2; jg.add(this.lid); this.lid.add(mesh(softCylinder(1.0, 0.9, 0.5, 20), brass)); const kn = mesh(softSphere(0.28, 10, 8), brass); kn.position.y = 0.45; this.lid.add(kn);
     for (let i = 0; i < 3; i++) { const a = i * 2.09; const cl = mesh(new THREE.TorusGeometry(1.6, 0.06, 6, 24, Math.PI * 0.5), brass); cl.rotation.set(Math.PI / 2, 0, a); cl.position.y = 2.0 + i * 0.5; jg.add(cl); }
-    this.seals = []; for (let i = 0; i < 3; i++) { const a = i * 2.09 + 0.6; const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), new THREE.MeshStandardMaterial({ color: 0x555060, emissive: 0xff5a3a, emissiveIntensity: 0.1 })); s.position.set(Math.cos(a) * 1.95, 1.4, Math.sin(a) * 1.95); jg.add(s); this.seals.push(s); }
+    this.seals = []; for (let i = 0; i < 3; i++) { const a = i * 2.09 + 0.6; const s = new THREE.Mesh(softGem(0.28, 0), new THREE.MeshStandardMaterial({ color: 0x555060, emissive: 0xff5a3a, emissiveIntensity: 0.1 })); s.position.set(Math.cos(a) * 1.95, 1.4, Math.sin(a) * 1.95); jg.add(s); this.seals.push(s); }
     this.sunny = new Sunny(); this.sunny.group.position.set(0, 2.2, 0); jg.add(this.sunny.group); this.updaters.push((dt, t) => { this.sunny.update(dt, t); if (!this.sunnyFree) this.sunny.group.position.y = 2.1 + Math.sin(t * 1.6) * 0.15; });
     terrain.addCollider({ x: jp.x, z: jp.z, r: 2.2, y0: jp.y - 1, y1: jp.y + 6, cam: { r: 1.9, y0: jp.y, y1: jp.y + 6 } });
     // pipes draining stolen weather off the island

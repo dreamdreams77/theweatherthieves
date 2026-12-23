@@ -17,7 +17,7 @@ export const Clay = { on: true, twos: true, fps: 12 };
 /** Read Settings + device quality into the shared uniforms. Mobile keeps the cheap parts (boil, wrap, glints) and skips thumbprints. */
 export function applyClay(game) {
   const s = Settings.data, on = s.clay !== false, mobile = !!game?.quality?.mobile;
-  Clay.on = on; Clay.twos = on && s.twos !== false && !s.reduceMotion;
+  Clay.on = on; Clay.twos = on && s.stepped === true && !s.reduceMotion;
   G.uClay.value = on ? 1 : 0;
   G.uClayFP.value = on && !mobile ? 1 : 0;
   G.uBoil.value = on && !s.reduceMotion ? (mobile ? 0.004 : 0.0055) : 0;

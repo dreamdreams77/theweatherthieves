@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { softBox, softCone, softCylinder } from '../gfx/Soft.js';
 import { Island } from '../world/Island.js';
 import { ChapterBase } from '../world/ChapterBase.js';
 import { DiscSurface } from '../world/Terrain.js';
@@ -23,9 +24,9 @@ import { rng, TAU, damp, lerp, clamp } from '../core/Utils.js';
 export class UmbrellaPad {
   constructor(scene, pos, target, c1, c2, id) {
     this.id = id; this.pos = pos.clone(); this.target = target.clone(); this.open = 0; this.wet = 0; this.iced = 0; this.r = 1.7; this.radius = 1.7; this.cool = 0; this.group = new THREE.Group(); this.group.position.copy(pos);
-    const p = new Parts(); p.add(new THREE.CylinderGeometry(0.1, 0.12, 1.5, 8), 0x5a4a3a, { p: [0, 0.75, 0] }); p.add(new THREE.CylinderGeometry(1.6, 1.6, 0.12, 20), 0xb0a8b8, { p: [0, 0.06, 0] });
+    const p = new Parts(); p.add(softCylinder(0.1, 0.12, 1.5, 8), 0x5a4a3a, { p: [0, 0.75, 0] }); p.add(softCylinder(1.6, 1.6, 0.12, 20), 0xb0a8b8, { p: [0, 0.06, 0] });
     this.group.add(mesh(p.merge(), vcMat({ roughness: 0.8 }))); this.canopy = new THREE.Group(); this.canopy.position.y = 1.5; this.group.add(this.canopy);
-    const cp = new Parts(); umbrellaCanopy(cp, 0, 0, 0, 1.9, 1.2, c1, c2); this.cm = mesh(cp.merge(), vcMat({ roughness: 0.6, flatShading: true, side: THREE.DoubleSide })); this.canopy.add(this.cm);
+    const cp = new Parts(); umbrellaCanopy(cp, 0, 0, 0, 1.9, 1.2, c1, c2); this.cm = mesh(cp.merge(), vcMat({ roughness: 0.6, side: THREE.DoubleSide })); this.canopy.add(this.cm);
     this.ring = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.06, 6, 32), new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.0 })); this.ring.rotation.x = Math.PI / 2; this.ring.position.y = 0.2; this.group.add(this.ring); scene.add(this.group);
     this.reactPos = pos.clone().add(new THREE.Vector3(0, 1.8, 0));
   }
@@ -56,7 +57,7 @@ export class VillageWorld extends ChapterBase {
   edgePoint() { return V0; }
   cobbles() {
     const { V, scene } = this, p = new Parts(), r = rng(5);
-    for (let i = 0; i < 160; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 13, x = 4 + Math.cos(a) * d, z = 4 + Math.sin(a) * d, y = V.heightAt(x, z); if (y === -Infinity) continue; p.add(new THREE.CylinderGeometry(0.5 + r() * 0.25, 0.55 + r() * 0.25, 0.1, 8), [0xa59cae, 0xb8aebc, 0x948ca0][i % 3], { p: [x, y + 0.02, z], jitter: 0.12 }); }
+    for (let i = 0; i < 160; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 13, x = 4 + Math.cos(a) * d, z = 4 + Math.sin(a) * d, y = V.heightAt(x, z); if (y === -Infinity) continue; p.add(softCylinder(0.5 + r() * 0.25, 0.55 + r() * 0.25, 0.1, 8), [0xa59cae, 0xb8aebc, 0x948ca0][i % 3], { p: [x, y + 0.02, z], jitter: 0.12 }); }
     scene.add(mesh(p.merge(), vcMat({ roughness: 0.95 })));
   }
   village() {
@@ -64,46 +65,46 @@ export class VillageWorld extends ChapterBase {
     const spots = [[15, -9, 0xd8604a, 0xf4d8a0, -0.8], [-13, 8, 0x4aa8a0, 0xf4ead2, 0.8], [-3, 16, 0xe8b23a, 0xfff0c8, 3.2], [17, 8, 0xb070d0, 0xf4ead2, -2.3], [-19, -1, 0xe86a8a, 0xf4ead2, 1.5], [10, -17, 0x4a90d8, 0xf4ead2, 0.2], [-8, 21, 0xd8604a, 0xf4ead2, 3.0], [22, 0, 0x70c060, 0xf4ead2, -1.5]];
     for (const [x, z, a, b, yaw] of spots) { const h = umbrellaHouse(a, b); this.place(h, V, x, z, yaw, 1, 0, 2.1); this.houses.push(h); }
     // Orla's shop (roof A) and the bakery (roof B) as stepped buildings
-    const shopP = new Parts(); shopP.add(new THREE.BoxGeometry(6, 4.4, 5), 0xf0dcc0, { p: [0, 2.2, 0], jitter: 0.08 }); shopP.add(new THREE.BoxGeometry(6.4, 0.3, 5.4), 0x9a94a2, { p: [0, 4.5, 0] }); for (let i = 0; i < 6; i++) shopP.add(new THREE.BoxGeometry(0.9, 0.12, 5.6), i % 2 ? 0x4aa8a0 : 0xf4ead2, { p: [-2.5 + i, 4.45, 0.05], r: [0, 0, 0] });
-    shopP.add(new THREE.BoxGeometry(1.2, 2.2, 0.2), 0x6a4a8a, { p: [0, 1.1, 2.55] });
-    const shop = mesh(shopP.merge(), vcMat({ roughness: 0.85, flatShading: true })); this.place(shop, V, -8, -12, 0, 1, 0, 0); terrain.addCollider({ x: -8, z: -12, r: 3.5, y0: V.heightAt(-8, -12) - 1, y1: V.heightAt(-8, -12) + 4.3, cam: { r: 3.7, y0: V.heightAt(-8, -12), y1: V.heightAt(-8, -12) + 4.5 } }); this.roofA = new DiscSurface(-8, -12, 3.0, V.heightAt(-8, -12) + 4.62); terrain.addSurface(this.roofA);
-    const bk = new Parts(); bk.add(new THREE.CylinderGeometry(3, 3.2, 8.4, 14), 0xf4c898, { p: [0, 4.2, 0], jitter: 0.08 }); bk.add(new THREE.CylinderGeometry(3.3, 3.3, 0.3, 14), 0x9a94a2, { p: [0, 8.5, 0] }); bk.add(new THREE.CylinderGeometry(0.4, 0.5, 3, 8), 0x8a6a62, { p: [2.2, 10, 0] });
-    const bakery = mesh(bk.merge(), vcMat({ roughness: 0.85, flatShading: true })); this.place(bakery, V, -17, -9, 0, 1, 0, 0); terrain.addCollider({ x: -17, z: -9, r: 3.3, y0: V.heightAt(-17, -9) - 1, y1: V.heightAt(-17, -9) + 8.3, cam: { r: 3.5, y0: V.heightAt(-17, -9), y1: V.heightAt(-17, -9) + 8.5 } }); this.roofB = new DiscSurface(-17, -9, 3.0, V.heightAt(-17, -9) + 8.62); terrain.addSurface(this.roofB);
+    const shopP = new Parts(); shopP.add(softBox(6, 4.4, 5), 0xf0dcc0, { p: [0, 2.2, 0], jitter: 0.08 }); shopP.add(softBox(6.4, 0.3, 5.4), 0x9a94a2, { p: [0, 4.5, 0] }); for (let i = 0; i < 6; i++) shopP.add(softBox(0.9, 0.12, 5.6), i % 2 ? 0x4aa8a0 : 0xf4ead2, { p: [-2.5 + i, 4.45, 0.05], r: [0, 0, 0] });
+    shopP.add(softBox(1.2, 2.2, 0.2), 0x6a4a8a, { p: [0, 1.1, 2.55] });
+    const shop = mesh(shopP.merge(), vcMat({ roughness: 0.85 })); this.place(shop, V, -8, -12, 0, 1, 0, 0); terrain.addCollider({ x: -8, z: -12, r: 3.5, y0: V.heightAt(-8, -12) - 1, y1: V.heightAt(-8, -12) + 4.3, cam: { r: 3.7, y0: V.heightAt(-8, -12), y1: V.heightAt(-8, -12) + 4.5 } }); this.roofA = new DiscSurface(-8, -12, 3.0, V.heightAt(-8, -12) + 4.62); terrain.addSurface(this.roofA);
+    const bk = new Parts(); bk.add(softCylinder(3, 3.2, 8.4, 14), 0xf4c898, { p: [0, 4.2, 0], jitter: 0.08 }); bk.add(softCylinder(3.3, 3.3, 0.3, 14), 0x9a94a2, { p: [0, 8.5, 0] }); bk.add(softCylinder(0.4, 0.5, 3, 8), 0x8a6a62, { p: [2.2, 10, 0] });
+    const bakery = mesh(bk.merge(), vcMat({ roughness: 0.85 })); this.place(bakery, V, -17, -9, 0, 1, 0, 0); terrain.addCollider({ x: -17, z: -9, r: 3.3, y0: V.heightAt(-17, -9) - 1, y1: V.heightAt(-17, -9) + 8.3, cam: { r: 3.5, y0: V.heightAt(-17, -9), y1: V.heightAt(-17, -9) + 8.5 } }); this.roofB = new DiscSurface(-17, -9, 3.0, V.heightAt(-17, -9) + 8.62); terrain.addSurface(this.roofB);
     for (const [x, z, y] of [[-3, 6, 0.6], [11, 14, 3.0], [-14, 15, 2.2]]) { const st = marketStall(r() > 0.5 ? 0x4aa8a0 : 0xd8604a); this.place(st, V, x, z, y, 1, 0, 1.6); }
     const lp = [[-2, 12], [10, 0], [-12, 0], [3, -10], [18, 16], [-5, -2]]; this.lamps = []; for (const [x, z] of lp) { const l = Props.lanternPost(2.6); this.place(l, V, x, z, r() * 6, 1); this.lamps.push(l.userData.lamp); terrain.addCollider({ x, z, r: 0.2 }); }
     const ll = Props.laundryLine(new THREE.Vector3(-6, this.on(V, -6, 18, 3), 18), new THREE.Vector3(2, this.on(V, 2, 14, 3), 14), 6); scene.add(ll);
     this.place(Props.signpost(), V, 3, 19, 0.3, 1, 0, 0.3); this.place(Props.bench(), V, 12, 11, 2.6, 1, 0, 0.7); this.place(Props.wellBarrel(), V, -6, 3, 0, 1.2, 0, 0.5);
-    for (let i = 0; i < 3; i++) { const wc = Props.windChimes(); const x = [-3, 12, -12][i], z = [14, -4, 6][i]; wc.position.set(x, this.on(V, x, z, 3.2), z); scene.add(wc); this.chimes.push(wc); const po = mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.3, 6), std({ color: 0x7a5a42 })); this.place(po, V, x, z, 0, 1, 1.65); }
+    for (let i = 0; i < 3; i++) { const wc = Props.windChimes(); const x = [-3, 12, -12][i], z = [14, -4, 6][i]; wc.position.set(x, this.on(V, x, z, 3.2), z); scene.add(wc); this.chimes.push(wc); const po = mesh(softCylinder(0.05, 0.07, 3.3, 6), std({ color: 0x7a5a42 })); this.place(po, V, x, z, 0, 1, 1.65); }
   }
   tower() {
     const { V, scene, terrain } = this, tx = -16, tz = -20, y0 = V.heightAt(tx, tz); const p = new Parts();
-    p.add(new THREE.CylinderGeometry(2.2, 2.6, 11, 12), 0xd8cdbb, { p: [0, 5.5, 0], jitter: 0.12 }); p.add(new THREE.CylinderGeometry(4.0, 3.6, 0.5, 18), 0x9a94a2, { p: [0, 11.1, 0] }); for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; p.add(new THREE.CylinderGeometry(0.06, 0.06, 1.0, 5), 0x7a5a42, { p: [Math.cos(a) * 3.85, 11.8, Math.sin(a) * 3.85] }); }
-    p.add(new THREE.CylinderGeometry(2.0, 2.2, 5, 12), 0xd8cdbb, { p: [0, 14, 0] }); umbrellaCanopy(p, 0, 16.5, 0, 3.4, 2.4, 0xe8b23a, 0xd8604a);
-    const t = mesh(p.merge(), vcMat({ roughness: 0.85, flatShading: true })); t.position.set(tx, y0, tz); scene.add(t);
+    p.add(softCylinder(2.2, 2.6, 11, 12), 0xd8cdbb, { p: [0, 5.5, 0], jitter: 0.12 }); p.add(softCylinder(4.0, 3.6, 0.5, 18), 0x9a94a2, { p: [0, 11.1, 0] }); for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; p.add(softCylinder(0.06, 0.06, 1.0, 5), 0x7a5a42, { p: [Math.cos(a) * 3.85, 11.8, Math.sin(a) * 3.85] }); }
+    p.add(softCylinder(2.0, 2.2, 5, 12), 0xd8cdbb, { p: [0, 14, 0] }); umbrellaCanopy(p, 0, 16.5, 0, 3.4, 2.4, 0xe8b23a, 0xd8604a);
+    const t = mesh(p.merge(), vcMat({ roughness: 0.85 })); t.position.set(tx, y0, tz); scene.add(t);
     // clock face
     const cf = new THREE.Mesh(new THREE.CircleGeometry(1.3, 24), new THREE.MeshStandardMaterial({ color: 0xfaf4e0, emissive: 0xffe0a0, emissiveIntensity: 0.3 })); cf.position.set(tx + 0, y0 + 14, tz + 2.05); scene.add(cf);
-    this.hand = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.0, 0.05), new THREE.MeshBasicMaterial({ color: 0x3a2a40 })); this.hand.geometry.translate(0, 0.5, 0); this.hand.position.set(tx, y0 + 14, tz + 2.1); scene.add(this.hand);
+    this.hand = new THREE.Mesh(softBox(0.08, 1.0, 0.05), new THREE.MeshBasicMaterial({ color: 0x3a2a40 })); this.hand.geometry.translate(0, 0.5, 0); this.hand.position.set(tx, y0 + 14, tz + 2.1); scene.add(this.hand);
     terrain.addCollider({ x: tx, z: tz, r: 2.7, y0: y0 - 1, y1: y0 + 10.2, cam: { r: 2.9, y0: y0, y1: y0 + 20 } }); terrain.addCollider({ x: tx, z: tz, r: 2.1, y0: y0 + 10.5, y1: y0 + 30 });
     this.balcony = new DiscSurface(tx, tz, 3.7, y0 + 11.35); terrain.addSurface(this.balcony); this.balconyPos = new THREE.Vector3(tx, y0 + 11.35, tz); this.towerBase = new THREE.Vector3(tx, y0, tz);
   }
   fountain() {
     const { V, scene, terrain } = this; const fx = 4, fz = 4, y = V.heightAt(fx, fz); this.fountainPos = new THREE.Vector3(fx, y, fz); const p = new Parts();
-    for (const [rad, h, yy] of [[4.6, 0.5, 0.25], [3.2, 0.5, 0.75], [1.6, 0.6, 1.3]]) p.add(new THREE.CylinderGeometry(rad, rad * 1.1, h, 20), 0xb3aabb, { p: [0, yy, 0], jitter: 0.12 });
-    p.add(new THREE.CylinderGeometry(0.35, 0.5, 2.0, 10), 0xa59cae, { p: [0, 2.2, 0] });
-    this.fountainMesh = mesh(p.merge(), vcMat({ roughness: 0.9, flatShading: true })); this.fountainMesh.position.copy(this.fountainPos); scene.add(this.fountainMesh); terrain.addCollider({ x: fx, z: fz, r: 4.2, y0: y - 1, y1: y + 6, cam: { r: 3, y0: y + 1, y1: y + 8 } });
+    for (const [rad, h, yy] of [[4.6, 0.5, 0.25], [3.2, 0.5, 0.75], [1.6, 0.6, 1.3]]) p.add(softCylinder(rad, rad * 1.1, h, 20), 0xb3aabb, { p: [0, yy, 0], jitter: 0.12 });
+    p.add(softCylinder(0.35, 0.5, 2.0, 10), 0xa59cae, { p: [0, 2.2, 0] });
+    this.fountainMesh = mesh(p.merge(), vcMat({ roughness: 0.9 })); this.fountainMesh.position.copy(this.fountainPos); scene.add(this.fountainMesh); terrain.addCollider({ x: fx, z: fz, r: 4.2, y0: y - 1, y1: y + 6, cam: { r: 3, y0: y + 1, y1: y + 8 } });
     // water ring that stays dry until the valve opens
     this.water = new THREE.Mesh(new THREE.CircleGeometry(4.4, 30).rotateX(-Math.PI / 2), waterMaterial()); this.water.position.set(fx, y + 0.52, fz); this.water.scale.setScalar(0.001); scene.add(this.water);
     // jar with the Dry Cloud
     const jg = new THREE.Group(); jg.position.set(fx, y + 3.2, fz); scene.add(jg); this.jar = jg; this.jarPos = jg.position.clone().add(new THREE.Vector3(0, -3, 0));
     const glass = new THREE.MeshStandardMaterial({ color: 0xcfeeff, transparent: true, opacity: 0.2, roughness: 0.04, side: THREE.DoubleSide, depthWrite: false, emissive: 0x6aa8c8, emissiveIntensity: 0.12 });
     const gm = new THREE.Mesh(new THREE.LatheGeometry([[0.001, 0], [1.6, 0.05], [1.9, 0.7], [1.95, 2.3], [1.6, 3.3], [1.0, 3.8], [0.85, 4.1]].map((q) => new THREE.Vector2(q[0], q[1])), 26), glass); gm.renderOrder = 4; jg.add(gm); const brass = std({ color: 0xc6a05a, metalness: 0.9, roughness: 0.3 });
-    this.lid = new THREE.Group(); this.lid.position.y = 4.1; jg.add(this.lid); this.lid.add(mesh(new THREE.CylinderGeometry(1.0, 0.9, 0.5, 18), brass)); jg.add(mesh(new THREE.CylinderGeometry(1.9, 2.0, 0.35, 22), brass));
+    this.lid = new THREE.Group(); this.lid.position.y = 4.1; jg.add(this.lid); this.lid.add(mesh(softCylinder(1.0, 0.9, 0.5, 18), brass)); jg.add(mesh(softCylinder(1.9, 2.0, 0.35, 22), brass));
     this.dry = this.weather.addCloud(new Cloud({ id: 'dry', name: 'The Dry Cloud', pos: new THREE.Vector3(fx, y + 5.4, fz), size: 0.95, seed: 61, quality: this.q, scene })); this.dry.fixed = true; this.dry.face.set('sad'); this.dry.dryJar = true; this.dry.moisture = 0.2; this.laughs = 0; this.laughCool = 0;
     this.weather.register({ pos: new THREE.Vector3(fx, y + 5.2, fz), radius: 2.8, weather: (dt, w) => this.tickle(dt, w) });
     // basins
     this.basins = []; const defs = [[0.5, 9.2, 0.9, 0.7, 'short'], [6, 10.8, 0.8, 1.7, 'tall'], [11.8, 8.2, 1.7, 0.9, 'wide']];
-    defs.forEach(([bx, bz, rad, hgt, name], i) => { const by = V.heightAt(bx, bz); const g = new THREE.Group(); g.position.set(bx, by, bz); const bp = new Parts(); bp.add(new THREE.CylinderGeometry(rad, rad * 0.8, hgt, 16, 1, true), 0xb3aabb, { p: [0, hgt / 2, 0] }); bp.add(new THREE.CylinderGeometry(rad * 0.8, rad * 0.8, 0.12, 16), 0x948ca0, { p: [0, 0.06, 0] }); bp.add(new THREE.TorusGeometry(rad, 0.1, 6, 24), 0xa59cae, { p: [0, hgt, 0], r: [Math.PI / 2, 0, 0] });
-      g.add(mesh(bp.merge(), vcMat({ roughness: 0.85, side: THREE.DoubleSide, flatShading: true }))); const wv = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.78, rad * 0.78, 0.1, 18), new THREE.MeshStandardMaterial({ color: 0x5ac0f0, emissive: 0x2a80c0, emissiveIntensity: 0.3, transparent: true, opacity: 0.85 })); wv.position.y = 0.15; g.add(wv); scene.add(g);
+    defs.forEach(([bx, bz, rad, hgt, name], i) => { const by = V.heightAt(bx, bz); const g = new THREE.Group(); g.position.set(bx, by, bz); const bp = new Parts(); bp.add(softCylinder(rad, rad * 0.8, hgt, 16, 1, true), 0xb3aabb, { p: [0, hgt / 2, 0] }); bp.add(softCylinder(rad * 0.8, rad * 0.8, 0.12, 16), 0x948ca0, { p: [0, 0.06, 0] }); bp.add(new THREE.TorusGeometry(rad, 0.1, 6, 24), 0xa59cae, { p: [0, hgt, 0], r: [Math.PI / 2, 0, 0] });
+      g.add(mesh(bp.merge(), vcMat({ roughness: 0.85, side: THREE.DoubleSide }))); const wv = new THREE.Mesh(softCylinder(rad * 0.78, rad * 0.78, 0.1, 18), new THREE.MeshStandardMaterial({ color: 0x5ac0f0, emissive: 0x2a80c0, emissiveIntensity: 0.3, transparent: true, opacity: 0.85 })); wv.position.y = 0.15; g.add(wv); scene.add(g);
       const b = { g, wv, pos: new THREE.Vector3(bx, by + hgt, bz), radius: rad + 0.4, h: hgt, level: 0, locked: false, name, i, weather: null }; b.weather = (dt, w) => { if (!this.flags.valve || b.locked) return; if (w.rain > 0.3) b.level = Math.min(1, b.level + dt * 0.22 * w.rain); };
       this.weather.register(b); this.basins.push(b); terrain.addCollider({ x: bx, z: bz, r: rad * 0.9, y0: by - 1, y1: by + hgt }); });
     this.nextBasin = 0; this.basinLamp = this.basins.map(() => 0);
@@ -138,9 +139,9 @@ export class VillageWorld extends ChapterBase {
     const P = (x, z, y, tx, ty, tz, a, b, i) => { const pad = new UmbrellaPad(scene, new THREE.Vector3(x, y, z), new THREE.Vector3(tx, ty, tz), a, b, i); this.weather.register({ get pos() { return pad.reactPos; }, radius: 1.8, weather: (dt, w) => pad.weather(dt, w) }); this.pads.push(pad); return pad; };
     P(-5, -5, yy(-5, -5), -8, this.roofA.y + 0.3, -12, 0xd8604a, 0xf4d8a0, 0); P(-7, -11, this.roofA.y, -17, this.roofB.y + 0.3, -9, 0x4aa8a0, 0xf4ead2, 1); P(-16, -9.5, this.roofB.y, -16, this.balcony.y + 0.3, -21, 0xe8b23a, 0xfff0c8, 2);
     // hidden things (revealed by fog): valve wheel, lost umbrellas x3, shoe-print glint
-    const vg = new THREE.Group(); const vm = std({ color: 0xd9b25a, metalness: 0.8, roughness: 0.3 }); vg.add(mesh(new THREE.TorusGeometry(0.7, 0.1, 8, 24), vm)); for (let i = 0; i < 4; i++) { const sp = mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 6), vm); sp.rotation.z = i * Math.PI / 4; vg.add(sp); } const pipe = mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.6, 10), std({ color: 0x7a7480, metalness: 0.5 })); pipe.position.y = -0.8; vg.add(pipe);
+    const vg = new THREE.Group(); const vm = std({ color: 0xd9b25a, metalness: 0.8, roughness: 0.3 }); vg.add(mesh(new THREE.TorusGeometry(0.7, 0.1, 8, 24), vm)); for (let i = 0; i < 4; i++) { const sp = mesh(softCylinder(0.05, 0.05, 1.4, 6), vm); sp.rotation.z = i * Math.PI / 4; vg.add(sp); } const pipe = mesh(softCylinder(0.22, 0.22, 1.6, 10), std({ color: 0x7a7480, metalness: 0.5 })); pipe.position.y = -0.8; vg.add(pipe);
     vg.position.set(this.balconyPos.x - 2.6, this.balconyPos.y + 1.2, this.balconyPos.z + 0.2); vg.rotation.y = Math.PI / 2; scene.add(vg); this.valve = new HiddenThing(vg, vg.position, 'valve', 'valve'); this.hidden.push(this.valve);
-    [[-4, 18, 0xd8604a], [16, -3, 0x4a90d8], [-14, 3, 0xb070d0]].forEach(([x, z, c], i) => { const g = new THREE.Group(); const p = new Parts(); p.add(new THREE.CylinderGeometry(0.04, 0.04, 1.4, 6), 0x5a4a3a, { p: [0, 0.7, 0], r: [0, 0, 0.3] }); p.add(new THREE.ConeGeometry(0.5, 1.2, 8), c, { p: [-0.3, 1.3, 0], r: [0, 0, 0.3] }); g.add(mesh(p.merge(), vcMat({ roughness: 0.7 }))); g.position.set(x, yy(x, z, 0.0), z); scene.add(g); this.hidden.push(new HiddenThing(g, g.position, 'umbrella', 'u' + i)); });
+    [[-4, 18, 0xd8604a], [16, -3, 0x4a90d8], [-14, 3, 0xb070d0]].forEach(([x, z, c], i) => { const g = new THREE.Group(); const p = new Parts(); p.add(softCylinder(0.04, 0.04, 1.4, 6), 0x5a4a3a, { p: [0, 0.7, 0], r: [0, 0, 0.3] }); p.add(softCone(0.5, 1.2, 8), c, { p: [-0.3, 1.3, 0], r: [0, 0, 0.3] }); g.add(mesh(p.merge(), vcMat({ roughness: 0.7 }))); g.position.set(x, yy(x, z, 0.0), z); scene.add(g); this.hidden.push(new HiddenThing(g, g.position, 'umbrella', 'u' + i)); });
     const sg = this.glint(7.5, yy(7.5, 9.4, 1.0), 9.4, 'c2e', 'Shoe prints'); const sh = new HiddenThing(sg.group, sg.pos, 'glint', 'c2e'); sh.glint = sg; this.hidden.push(sh); sg.group.visible = false;
   }
   clouds() {

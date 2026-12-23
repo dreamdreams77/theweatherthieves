@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { softBox, softCone, softCylinder, softIco, softRock, softSphere } from '../gfx/Soft.js';
 import { Parts, mesh, vcMat, tube, puff } from './Build.js';
 import { std } from '../gfx/Mat.js';
 import { waterfallMaterial, waterMaterial } from '../gfx/Shaders.js';
@@ -12,28 +13,28 @@ const windowMat = new THREE.MeshStandardMaterial({ color: 0xffd58a, emissive: 0x
 export function cottage() {
   const g = new THREE.Group(), p = new Parts(), r = rng(11);
   // stone base ring of cobbles
-  p.add(new THREE.CylinderGeometry(2.25, 2.4, 1.0, 18), 0x8a8494, { p: [0, 0.5, 0], jitter: 0.12 });
-  for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU; p.add(new THREE.DodecahedronGeometry(0.34 + r() * 0.12, 0), 0x9a94a2, { p: [Math.cos(a) * 2.33, 0.35 + (i % 2) * 0.45, Math.sin(a) * 2.33], s: [1, 0.75, 1], r: [r(), r(), r()], jitter: 0.3 }); }
+  p.add(softCylinder(2.25, 2.4, 1.0, 18), 0x8a8494, { p: [0, 0.5, 0], jitter: 0.12 });
+  for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU; p.add(softRock(0.34 + r() * 0.12, 0), 0x9a94a2, { p: [Math.cos(a) * 2.33, 0.35 + (i % 2) * 0.45, Math.sin(a) * 2.33], s: [1, 0.75, 1], r: [r(), r(), r()], jitter: 0.3 }); }
   // plaster body, leaning slightly
-  p.add(new THREE.CylinderGeometry(2.0, 2.15, 2.2, 18), 0xf0dcc0, { p: [0, 2.05, 0], jitter: 0.06 });
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; p.add(new THREE.BoxGeometry(0.16, 2.2, 0.16), 0x7a4e3a, { p: [Math.cos(a) * 2.06, 2.05, Math.sin(a) * 2.06], r: [0, -a, 0] }); }
+  p.add(softCylinder(2.0, 2.15, 2.2, 18), 0xf0dcc0, { p: [0, 2.05, 0], jitter: 0.06 });
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; p.add(softBox(0.16, 2.2, 0.16), 0x7a4e3a, { p: [Math.cos(a) * 2.06, 2.05, Math.sin(a) * 2.06], r: [0, -a, 0] }); }
   p.add(new THREE.TorusGeometry(2.1, 0.09, 6, 24), 0x7a4e3a, { p: [0, 1.15, 0], r: [Math.PI / 2, 0, 0] }); p.add(new THREE.TorusGeometry(2.0, 0.09, 6, 24), 0x7a4e3a, { p: [0, 3.1, 0], r: [Math.PI / 2, 0, 0] });
   // roof: layered scales
   for (let l = 0; l < 7; l++) { const rad = 2.7 - l * 0.34, y = 3.0 + l * 0.42, n = 24 - l * 2; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + l * 0.2; const c = [0xd8604a, 0xe89a3c, 0x3c9a9a, 0xd8604a, 0xe8c24a][(i + l) % 5];
-    p.add(new THREE.BoxGeometry(0.62 - l * 0.04, 0.05, 0.55), c, { p: [Math.cos(a) * rad, y, Math.sin(a) * rad], r: [0.62, -a + Math.PI / 2, 0], jitter: 0.2 }); } }
-  p.add(new THREE.ConeGeometry(0.5, 1.1, 10), 0xd8604a, { p: [0, 6.0, 0] });
+    p.add(softBox(0.62 - l * 0.04, 0.05, 0.55), c, { p: [Math.cos(a) * rad, y, Math.sin(a) * rad], r: [0.62, -a + Math.PI / 2, 0], jitter: 0.2 }); } }
+  p.add(softCone(0.5, 1.1, 10), 0xd8604a, { p: [0, 6.0, 0] });
   // chimney
-  p.add(new THREE.CylinderGeometry(0.34, 0.4, 1.8, 8), 0x8a6a62, { p: [0.9, 4.6, -0.5], jitter: 0.1 }); p.add(new THREE.TorusGeometry(0.34, 0.07, 6, 12), 0x6a4a42, { p: [0.9, 5.5, -0.5], r: [Math.PI / 2, 0, 0] });
+  p.add(softCylinder(0.34, 0.4, 1.8, 8), 0x8a6a62, { p: [0.9, 4.6, -0.5], jitter: 0.1 }); p.add(new THREE.TorusGeometry(0.34, 0.07, 6, 12), 0x6a4a42, { p: [0.9, 5.5, -0.5], r: [Math.PI / 2, 0, 0] });
   // door + step + porch posts
-  p.add(new THREE.BoxGeometry(1.0, 1.7, 0.2), 0x6a4a8a, { p: [0, 1.15, 2.1], r: [0, 0, 0] }); p.add(new THREE.CylinderGeometry(0.5, 0.5, 0.2, 12, 1, false, 0, Math.PI), 0x6a4a8a, { p: [0, 2.0, 2.1], r: [Math.PI / 2, 0, Math.PI / 2] });
-  p.add(new THREE.SphereGeometry(0.07, 6, 6), 0xd9b25a, { p: [0.3, 1.1, 2.22] });
-  p.add(new THREE.CylinderGeometry(0.9, 1.0, 0.18, 10), 0x9a94a2, { p: [0, 0.1, 2.5] });
+  p.add(softBox(1.0, 1.7, 0.2), 0x6a4a8a, { p: [0, 1.15, 2.1], r: [0, 0, 0] }); p.add(softCylinder(0.5, 0.5, 0.2, 12, 1, false, 0, Math.PI), 0x6a4a8a, { p: [0, 2.0, 2.1], r: [Math.PI / 2, 0, Math.PI / 2] });
+  p.add(softSphere(0.07, 6, 6), 0xd9b25a, { p: [0.3, 1.1, 2.22] });
+  p.add(softCylinder(0.9, 1.0, 0.18, 10), 0x9a94a2, { p: [0, 0.1, 2.5] });
   const body = mesh(p.merge(), vcMat({ roughness: 0.85 })); g.add(body);
   for (const [a, y] of [[0.9, 2.4], [-0.9, 2.4], [2.3, 2.3]]) { const w = new THREE.Mesh(new THREE.CircleGeometry(0.32, 14), windowMat); w.position.set(Math.sin(a) * 2.03, y, Math.cos(a) * 2.03); w.rotation.y = a; g.add(w);
     const fr = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.05, 6, 16), std({ color: 0x7a4e3a })); fr.position.copy(w.position).multiplyScalar(1.003); fr.rotation.y = a; g.add(fr); }
   // anemometer on roof
-  const an = new THREE.Group(); an.position.set(0, 6.8, 0); const ap = new Parts(); ap.add(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), 0xd9b25a, { p: [0, 0.2, 0] });
-  for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; ap.add(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 5), 0xd9b25a, { p: [Math.cos(a) * 0.4, 0.62, Math.sin(a) * 0.4], r: [Math.PI / 2, 0, a + Math.PI / 2], s: [1, 0.5, 1] }); ap.add(new THREE.SphereGeometry(0.17, 8, 6, 0, TAU, 0, Math.PI), 0xd8604a, { p: [Math.cos(a) * 0.8, 0.62, Math.sin(a) * 0.8], s: [1, 1, 1] }); }
+  const an = new THREE.Group(); an.position.set(0, 6.8, 0); const ap = new Parts(); ap.add(softCylinder(0.03, 0.03, 0.9, 6), 0xd9b25a, { p: [0, 0.2, 0] });
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; ap.add(softCylinder(0.02, 0.02, 0.8, 5), 0xd9b25a, { p: [Math.cos(a) * 0.4, 0.62, Math.sin(a) * 0.4], r: [Math.PI / 2, 0, a + Math.PI / 2], s: [1, 0.5, 1] }); ap.add(softSphere(0.17, 8, 6, 0, TAU, 0, Math.PI), 0xd8604a, { p: [Math.cos(a) * 0.8, 0.62, Math.sin(a) * 0.8], s: [1, 1, 1] }); }
   const anm = mesh(ap.merge(), vcMat({ metalness: 0.3, roughness: 0.4, side: THREE.DoubleSide })); an.add(anm); g.add(an);
   g.userData = { anemometer: an, smoke: new THREE.Vector3(0.9, 5.7, -0.5), radius: 2.5 };
   return g;
@@ -41,32 +42,32 @@ export function cottage() {
 
 export function lanternPost(h = 2.6, color = 0xffc46a) {
   const g = new THREE.Group(), p = new Parts();
-  p.add(new THREE.CylinderGeometry(0.06, 0.1, h, 6), 0x4a3a44, { p: [0, h / 2, 0] }); p.add(new THREE.TorusGeometry(0.4, 0.04, 6, 14, Math.PI * 0.6), 0x4a3a44, { p: [0.4, h - 0.1, 0], r: [0, 0, Math.PI * 0.5] });
-  p.add(new THREE.ConeGeometry(0.27, 0.26, 6), 0x4a3a44, { p: [0.8, h - 0.3, 0] });
+  p.add(softCylinder(0.06, 0.1, h, 6), 0x4a3a44, { p: [0, h / 2, 0] }); p.add(new THREE.TorusGeometry(0.4, 0.04, 6, 14, Math.PI * 0.6), 0x4a3a44, { p: [0.4, h - 0.1, 0], r: [0, 0, Math.PI * 0.5] });
+  p.add(softCone(0.27, 0.26, 6), 0x4a3a44, { p: [0.8, h - 0.3, 0] });
   g.add(mesh(p.merge(), vcMat({ roughness: 0.6 })));
-  const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.18, 1), glowMat(color, 1.8)); l.position.set(0.8, h - 0.6, 0); l.castShadow = false; g.add(l); g.userData.lamp = l; return g;
+  const l = new THREE.Mesh(softIco(0.18, 1), glowMat(color, 1.8)); l.position.set(0.8, h - 0.6, 0); l.castShadow = false; g.add(l); g.userData.lamp = l; return g;
 }
 export function signpost(text = '') {
   const g = new THREE.Group(), p = new Parts();
-  p.add(new THREE.CylinderGeometry(0.07, 0.09, 1.9, 6), 0x7a5a42, { p: [0, 0.95, 0], jitter: 0.1 });
-  p.add(new THREE.BoxGeometry(1.1, 0.34, 0.07), 0xa07850, { p: [0.15, 1.6, 0.06], r: [0, 0.1, 0.05], jitter: 0.1 }); p.add(new THREE.ConeGeometry(0.19, 0.3, 3), 0xa07850, { p: [0.78, 1.62, 0.06], r: [0, 0, -Math.PI / 2] });
-  p.add(new THREE.BoxGeometry(0.9, 0.3, 0.07), 0x8a6844, { p: [-0.1, 1.15, 0.06], r: [0, -0.15, -0.04] });
+  p.add(softCylinder(0.07, 0.09, 1.9, 6), 0x7a5a42, { p: [0, 0.95, 0], jitter: 0.1 });
+  p.add(softBox(1.1, 0.34, 0.07), 0xa07850, { p: [0.15, 1.6, 0.06], r: [0, 0.1, 0.05], jitter: 0.1 }); p.add(softCone(0.19, 0.3, 3), 0xa07850, { p: [0.78, 1.62, 0.06], r: [0, 0, -Math.PI / 2] });
+  p.add(softBox(0.9, 0.3, 0.07), 0x8a6844, { p: [-0.1, 1.15, 0.06], r: [0, -0.15, -0.04] });
   g.add(mesh(p.merge(), vcMat({ roughness: 0.9 }))); return g;
 }
-export function wellBarrel() { const p = new Parts(); p.add(new THREE.CylinderGeometry(0.45, 0.4, 0.9, 12), 0x8a5a3a, { p: [0, 0.45, 0], jitter: 0.2 }); for (const y of [0.2, 0.7]) p.add(new THREE.TorusGeometry(0.44, 0.03, 6, 16), 0x4a3a34, { p: [0, y, 0], r: [Math.PI / 2, 0, 0] }); p.add(new THREE.CircleGeometry(0.4, 12), 0x6aa8c8, { p: [0, 0.82, 0], r: [-Math.PI / 2, 0, 0] }); return mesh(p.merge(), vcMat()); }
-export function bench() { const p = new Parts(); p.add(new THREE.BoxGeometry(1.5, 0.08, 0.45), 0x9a7048, { p: [0, 0.5, 0] }); p.add(new THREE.BoxGeometry(1.5, 0.4, 0.06), 0x9a7048, { p: [0, 0.8, -0.22], r: [-0.12, 0, 0] }); for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.08, 0.5, 0.4), 0x6a4a34, { p: [s * 0.65, 0.25, 0] }); return mesh(p.merge(), vcMat()); }
-export function fenceRun(n, spacing = 0.9) { const p = new Parts(); for (let i = 0; i < n; i++) { p.add(new THREE.BoxGeometry(0.1, 0.9 + (i % 3) * 0.06, 0.08), 0xb08a5c, { p: [i * spacing, 0.45, 0], r: [0, 0, (i % 2 ? 0.03 : -0.02)], jitter: 0.2 }); if (i < n - 1) for (const y of [0.3, 0.65]) p.add(new THREE.BoxGeometry(spacing, 0.06, 0.05), 0x8a6844, { p: [i * spacing + spacing / 2, y, 0] }); } return mesh(p.merge(), vcMat()); }
+export function wellBarrel() { const p = new Parts(); p.add(softCylinder(0.45, 0.4, 0.9, 12), 0x8a5a3a, { p: [0, 0.45, 0], jitter: 0.2 }); for (const y of [0.2, 0.7]) p.add(new THREE.TorusGeometry(0.44, 0.03, 6, 16), 0x4a3a34, { p: [0, y, 0], r: [Math.PI / 2, 0, 0] }); p.add(new THREE.CircleGeometry(0.4, 12), 0x6aa8c8, { p: [0, 0.82, 0], r: [-Math.PI / 2, 0, 0] }); return mesh(p.merge(), vcMat()); }
+export function bench() { const p = new Parts(); p.add(softBox(1.5, 0.08, 0.45), 0x9a7048, { p: [0, 0.5, 0] }); p.add(softBox(1.5, 0.4, 0.06), 0x9a7048, { p: [0, 0.8, -0.22], r: [-0.12, 0, 0] }); for (const s of [-1, 1]) p.add(softBox(0.08, 0.5, 0.4), 0x6a4a34, { p: [s * 0.65, 0.25, 0] }); return mesh(p.merge(), vcMat()); }
+export function fenceRun(n, spacing = 0.9) { const p = new Parts(); for (let i = 0; i < n; i++) { p.add(softBox(0.1, 0.9 + (i % 3) * 0.06, 0.08), 0xb08a5c, { p: [i * spacing, 0.45, 0], r: [0, 0, (i % 2 ? 0.03 : -0.02)], jitter: 0.2 }); if (i < n - 1) for (const y of [0.3, 0.65]) p.add(softBox(spacing, 0.06, 0.05), 0x8a6844, { p: [i * spacing + spacing / 2, y, 0] }); } return mesh(p.merge(), vcMat()); }
 export function ruinArch(s = 1) {
-  const p = new Parts(), r = rng(31); for (const sx of [-1, 1]) { for (let i = 0; i < 4; i++) p.add(new THREE.BoxGeometry(1.1 * s, 1.0 * s, 1.1 * s), 0xa59cae, { p: [sx * 2.0 * s, (0.5 + i) * s, 0], r: [0, r() * 0.1, 0], jitter: 0.25 }); }
-  for (let i = 0; i < 9; i++) { const a = (i / 8) * Math.PI; p.add(new THREE.BoxGeometry(0.95 * s, 0.7 * s, 1.1 * s), 0xb3aabb, { p: [Math.cos(a) * 2.0 * s, 4.0 * s + Math.sin(a) * 1.6 * s, 0], r: [0, 0, a - Math.PI / 2], jitter: 0.25 }); }
-  p.add(new THREE.SphereGeometry(0.4 * s, 10, 8), 0x7bc487, { p: [-2 * s, 4.4 * s, 0.2], s: [1.4, 0.6, 1.4] });
-  return mesh(p.merge(), vcMat({ roughness: 0.95, flatShading: true }));
+  const p = new Parts(), r = rng(31); for (const sx of [-1, 1]) { for (let i = 0; i < 4; i++) p.add(softBox(1.1 * s, 1.0 * s, 1.1 * s), 0xa59cae, { p: [sx * 2.0 * s, (0.5 + i) * s, 0], r: [0, r() * 0.1, 0], jitter: 0.25 }); }
+  for (let i = 0; i < 9; i++) { const a = (i / 8) * Math.PI; p.add(softBox(0.95 * s, 0.7 * s, 1.1 * s), 0xb3aabb, { p: [Math.cos(a) * 2.0 * s, 4.0 * s + Math.sin(a) * 1.6 * s, 0], r: [0, 0, a - Math.PI / 2], jitter: 0.25 }); }
+  p.add(softSphere(0.4 * s, 10, 8), 0x7bc487, { p: [-2 * s, 4.4 * s, 0.2], s: [1.4, 0.6, 1.4] });
+  return mesh(p.merge(), vcMat({ roughness: 0.95 }));
 }
 export function windChimes() {
   const g = new THREE.Group(), r = rng(5), p = new Parts(); p.add(new THREE.TorusGeometry(0.28, 0.03, 6, 14), 0xd9b25a, { p: [0, 0, 0], r: [Math.PI / 2, 0, 0] });
   g.add(mesh(p.merge(), vcMat({ metalness: 0.7, roughness: 0.3 }))); g.userData.tubes = [];
   for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU, piv = new THREE.Group(); piv.position.set(Math.cos(a) * 0.24, 0, Math.sin(a) * 0.24); const L = 0.5 + r() * 0.5;
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, L, 8), std({ color: 0xcfd8e0, metalness: 0.85, roughness: 0.25 })); t.position.y = -L / 2 - 0.1; t.castShadow = false; piv.add(t); g.add(piv); g.userData.tubes.push(piv); }
+    const t = new THREE.Mesh(softCylinder(0.03, 0.03, L, 8), std({ color: 0xcfd8e0, metalness: 0.85, roughness: 0.25 })); t.position.y = -L / 2 - 0.1; t.castShadow = false; piv.add(t); g.add(piv); g.userData.tubes.push(piv); }
   return g;
 }
 /** Dangling laundry flags that flap with wind (vertex flap in shader) */
@@ -94,11 +95,11 @@ export class RisingFall {
     this.column = new THREE.Mesh(geo, waterfallMaterial()); this.column.renderOrder = 3; this.group.add(this.column);
     // pool
     this.pool = new THREE.Mesh(new THREE.CircleGeometry(radius * 3.2, 28).rotateX(-Math.PI / 2), waterMaterial()); this.pool.position.y = 0.06; this.pool.material.uniforms.uRain.value = 0.25; this.group.add(this.pool);
-    const rim = new Parts(); const rr = rng(seed + 3); for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; rim.add(new THREE.DodecahedronGeometry(0.45 + rr() * 0.3, 0), 0x8d8a96, { p: [Math.cos(a) * radius * 3.4, 0.1, Math.sin(a) * radius * 3.4], s: [1, 0.6, 1], r: [rr(), rr(), rr()], jitter: 0.3 }); }
-    this.group.add(mesh(rim.merge(), vcMat({ roughness: 0.95, flatShading: true })));
+    const rim = new Parts(); const rr = rng(seed + 3); for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; rim.add(softRock(0.45 + rr() * 0.3, 0), 0x8d8a96, { p: [Math.cos(a) * radius * 3.4, 0.1, Math.sin(a) * radius * 3.4], s: [1, 0.6, 1], r: [rr(), rr(), rr()], jitter: 0.3 }); }
+    this.group.add(mesh(rim.merge(), vcMat({ roughness: 0.95 })));
     if (withCloud) { const cp = new Parts(); puff(cp, 0xffffff, 0, 0, 0, 9, radius * 2.8, radius * 1.9, seed + 11, 0.1); this.cloud = mesh(cp.merge(), std({ vertexColors: true, roughness: 1, emissive: 0x8a96b8, emissiveIntensity: 0.2 })); this.cloud.position.copy(this.curve.getPoint(1)).add(new THREE.Vector3(0, radius * 0.9, 0)); this.group.add(this.cloud); }
-    this.drops = new ParticlePool(scene, new THREE.IcosahedronGeometry(0.06, 0), new THREE.MeshBasicMaterial({ color: 0xcff4ff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }), quality.mobile ? 40 : 90, { fade: 'color' });
-    this.mist = new ParticlePool(scene, new THREE.IcosahedronGeometry(0.4, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, depthWrite: false }), 24, { fade: 'scale' });
+    this.drops = new ParticlePool(scene, softIco(0.06, 0), new THREE.MeshBasicMaterial({ color: 0xcff4ff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }), quality.mobile ? 40 : 90, { fade: 'color' });
+    this.mist = new ParticlePool(scene, softIco(0.4, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, depthWrite: false }), 24, { fade: 'scale' });
     this.radius = radius; this.t = 0; this.pos = new THREE.Vector3(x, y, z); this.seed = seed;
   }
   update(dt) {

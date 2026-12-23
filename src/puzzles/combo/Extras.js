@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { softGem, softSphere } from '../../gfx/Soft.js';
 import { Progress } from '../../core/Progress.js';
 import { MEMORY_DB } from '../../ui/memories.js';
 import { Island } from '../../world/Island.js';
@@ -209,8 +210,8 @@ export class Extras {
   }
   addGlint(id, pos) {
     if (Progress.hasMemory(id) || this.glints.some((q) => q.id === id)) return null; const gr = new THREE.Group(); gr.position.copy(pos);
-    const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), new THREE.MeshStandardMaterial({ color: 0xffe9bf, emissive: 0xffc86a, emissiveIntensity: 1.6, roughness: 0.1 })); m.scale.y = 1.5; gr.add(m);
-    gr.add(new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false })));
+    const m = new THREE.Mesh(softGem(0.3, 0), new THREE.MeshStandardMaterial({ color: 0xffe9bf, emissive: 0xffc86a, emissiveIntensity: 1.6, roughness: 0.1 })); m.scale.y = 1.5; gr.add(m);
+    gr.add(new THREE.Mesh(softSphere(0.7, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false })));
     this.game.scene.add(gr); this.objs.push(gr); const o = { id, pos: pos.clone(), group: gr, got: false }; this.glints.push(o); return o;
   }
   collect(gl) {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { softBox, softCone, softCylinder, softGem, softIco, softSphere } from '../gfx/Soft.js';
 import { Progress } from '../core/Progress.js';
 import { std } from '../gfx/Mat.js';
 import { TAU } from '../core/Utils.js';
@@ -51,16 +52,16 @@ class QTarget {
     const add = (geo, mat, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
     this.parts = {};
     switch (q.art) {
-      case 'box': add(new THREE.BoxGeometry(1.2, 0.4, 0.5), m(0x9a6a4a), 0, 0.2); this.parts.sprout = add(new THREE.SphereGeometry(0.22, 10, 8), m(0x6ab05a), 0, 0.45); break;
-      case 'pie': add(new THREE.CylinderGeometry(0.6, 0.7, 0.7, 12), m(0x9a6a4a), 0, 0.35); this.parts.pie = add(new THREE.CylinderGeometry(0.45, 0.4, 0.18, 16), m(0xd89a4a, { emissive: 0xff5a20, emissiveIntensity: 0.6 }), 0, 0.8); break;
-      case 'kite': add(new THREE.CylinderGeometry(0.03, 0.03, 0.6, 5), m(0x7a5a42), 0, 0.3); this.parts.kite = add(new THREE.OctahedronGeometry(0.35, 0), m([0xff8aa0, 0xffd24a, 0x7fc8ff][(Math.random() * 3) | 0]), 0, 0.5); this.parts.kite.scale.set(1, 1.3, 0.15); break;
-      case 'bell': add(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 6), m(0x7a5a42), 0, 0.7); this.parts.bell = add(new THREE.ConeGeometry(0.35, 0.5, 14, 1, true), m(0x8a7a5a, { metalness: 0.4, side: THREE.DoubleSide }), 0, 1.35); break;
-      case 'mound': this.parts.mound = add(new THREE.SphereGeometry(0.8, 14, 10, 0, TAU, 0, Math.PI / 2), m(0xf4f8ff)); this.parts.mound.scale.setScalar(0.05); add(new THREE.TorusGeometry(0.9, 0.05, 6, 24), m(0x8ab0d8)).rotation.x = Math.PI / 2; break;
-      case 'vial': add(new THREE.CylinderGeometry(0.25, 0.3, 0.3, 10), m(0x6a5a8a), 0, 0.15); this.parts.vial = add(new THREE.CylinderGeometry(0.16, 0.16, 0.6, 12), new THREE.MeshStandardMaterial({ color: 0x9ad8ff, transparent: true, opacity: 0.55, roughness: 0.1 }), 0, 0.6); break;
-      case 'bath': add(new THREE.CylinderGeometry(0.15, 0.2, 0.7, 8), m(0xa59cae), 0, 0.35); add(new THREE.CylinderGeometry(0.75, 0.55, 0.25, 16), m(0xa59cae), 0, 0.8); this.parts.water = add(new THREE.CylinderGeometry(0.62, 0.62, 0.05, 16), m(0x7fc8ff, { emissive: 0x3a90c0, emissiveIntensity: 0.3 }), 0, 0.8); this.parts.water.scale.y = 0.01; break;
-      case 'fan': add(new THREE.BoxGeometry(1.1, 1.1, 0.25), m(0x6a6a78, { metalness: 0.3 }), 0, 0.9); this.parts.fan = new THREE.Group(); this.parts.fan.position.set(0, 0.9, 0.16); g.add(this.parts.fan); for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.45, 0.04), m(0xd8c8a0)); b.position.y = 0.22; const piv = new THREE.Group(); piv.rotation.z = (i / 3) * TAU; piv.add(b); this.parts.fan.add(piv); } break;
-      case 'lamp': add(new THREE.CylinderGeometry(0.07, 0.1, 2.2, 8), m(0x3a3a48, { metalness: 0.5 }), 0, 1.1); this.parts.bulb = add(new THREE.SphereGeometry(0.28, 14, 10), new THREE.MeshStandardMaterial({ color: 0x8890a0, emissive: 0x000000, roughness: 0.3 }), 0, 2.35); this.pos.y = pos.y + 2.4; break;
-      case 'gear': add(new THREE.CylinderGeometry(0.09, 0.12, 2.3, 8), m(0x5a4a3a), 0, 1.15); this.parts.gear = add(new THREE.TorusGeometry(0.5, 0.16, 8, 12), m(0x9a8a6a, { metalness: 0.5 }), 0, 2.55); this.parts.ice = add(new THREE.IcosahedronGeometry(0.75, 1), new THREE.MeshStandardMaterial({ color: 0xcfeaff, transparent: true, opacity: 0.6, roughness: 0.1 }), 0, 2.55); this.pos.y = pos.y + 2.55; /* up on a post, at the height a mirror's sunbeam travels */ break;
+      case 'box': add(softBox(1.2, 0.4, 0.5), m(0x9a6a4a), 0, 0.2); this.parts.sprout = add(softSphere(0.22, 10, 8), m(0x6ab05a), 0, 0.45); break;
+      case 'pie': add(softCylinder(0.6, 0.7, 0.7, 12), m(0x9a6a4a), 0, 0.35); this.parts.pie = add(softCylinder(0.45, 0.4, 0.18, 16), m(0xd89a4a, { emissive: 0xff5a20, emissiveIntensity: 0.6 }), 0, 0.8); break;
+      case 'kite': add(softCylinder(0.03, 0.03, 0.6, 5), m(0x7a5a42), 0, 0.3); this.parts.kite = add(softGem(0.35, 0), m([0xff8aa0, 0xffd24a, 0x7fc8ff][(Math.random() * 3) | 0]), 0, 0.5); this.parts.kite.scale.set(1, 1.3, 0.15); break;
+      case 'bell': add(softCylinder(0.05, 0.05, 1.4, 6), m(0x7a5a42), 0, 0.7); this.parts.bell = add(softCone(0.35, 0.5, 14, 1, true), m(0x8a7a5a, { metalness: 0.4, side: THREE.DoubleSide }), 0, 1.35); break;
+      case 'mound': this.parts.mound = add(softSphere(0.8, 14, 10, 0, TAU, 0, Math.PI / 2), m(0xf4f8ff)); this.parts.mound.scale.setScalar(0.05); add(new THREE.TorusGeometry(0.9, 0.05, 6, 24), m(0x8ab0d8)).rotation.x = Math.PI / 2; break;
+      case 'vial': add(softCylinder(0.25, 0.3, 0.3, 10), m(0x6a5a8a), 0, 0.15); this.parts.vial = add(softCylinder(0.16, 0.16, 0.6, 12), new THREE.MeshStandardMaterial({ color: 0x9ad8ff, transparent: true, opacity: 0.55, roughness: 0.1 }), 0, 0.6); break;
+      case 'bath': add(softCylinder(0.15, 0.2, 0.7, 8), m(0xa59cae), 0, 0.35); add(softCylinder(0.75, 0.55, 0.25, 16), m(0xa59cae), 0, 0.8); this.parts.water = add(softCylinder(0.62, 0.62, 0.05, 16), m(0x7fc8ff, { emissive: 0x3a90c0, emissiveIntensity: 0.3 }), 0, 0.8); this.parts.water.scale.y = 0.01; break;
+      case 'fan': add(softBox(1.1, 1.1, 0.25), m(0x6a6a78, { metalness: 0.3 }), 0, 0.9); this.parts.fan = new THREE.Group(); this.parts.fan.position.set(0, 0.9, 0.16); g.add(this.parts.fan); for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(softBox(0.12, 0.45, 0.04), m(0xd8c8a0)); b.position.y = 0.22; const piv = new THREE.Group(); piv.rotation.z = (i / 3) * TAU; piv.add(b); this.parts.fan.add(piv); } break;
+      case 'lamp': add(softCylinder(0.07, 0.1, 2.2, 8), m(0x3a3a48, { metalness: 0.5 }), 0, 1.1); this.parts.bulb = add(softSphere(0.28, 14, 10), new THREE.MeshStandardMaterial({ color: 0x8890a0, emissive: 0x000000, roughness: 0.3 }), 0, 2.35); this.pos.y = pos.y + 2.4; break;
+      case 'gear': add(softCylinder(0.09, 0.12, 2.3, 8), m(0x5a4a3a), 0, 1.15); this.parts.gear = add(new THREE.TorusGeometry(0.5, 0.16, 8, 12), m(0x9a8a6a, { metalness: 0.5 }), 0, 2.55); this.parts.ice = add(softIco(0.75, 1), new THREE.MeshStandardMaterial({ color: 0xcfeaff, transparent: true, opacity: 0.6, roughness: 0.1 }), 0, 2.55); this.pos.y = pos.y + 2.55; /* up on a post, at the height a mirror's sunbeam travels */ break;
     }
     this.ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.05, 6, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.7 })); this.ring.rotation.x = Math.PI / 2; this.ring.position.y = 0.06; g.add(this.ring);
     this.reg = { pos: this.pos, radius: this.radius, weather: (dt, w) => this.weather(dt, w) }; game.weather.register(this.reg);
@@ -93,7 +94,7 @@ export class Quests {
     this.clear(); const g = this.game;
     for (const q of this.forChapter(g.chapterNo)) { const giver = this.giverObj(q); if (!giver) continue;
       const mk = new THREE.Group(); const mat = std({ color: 0xffd24a, emissive: 0xffb020, emissiveIntensity: 0.9, roughness: 0.4 });
-      const bar = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.32, 4, 8), mat); bar.position.y = 0.22; const dot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), mat); dot.position.y = -0.12; mk.add(bar, dot);
+      const bar = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.32, 4, 8), mat); bar.position.y = 0.22; const dot = new THREE.Mesh(softSphere(0.1, 10, 8), mat); dot.position.y = -0.12; mk.add(bar, dot);
       const q2 = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.07, 6, 16, Math.PI * 1.4), mat); q2.rotation.z = -0.9; q2.position.y = 0.3; mk.add(q2); mk.userData = { bar, dot, q2 }; g.scene.add(mk); this.markers.set(q.id, { mk, giver });
       if (this.state(q.id) === 'active') this.spawn(q); }
     this.track();
