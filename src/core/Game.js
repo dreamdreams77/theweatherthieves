@@ -136,6 +136,7 @@ export class Game {
     if (this.quests.talk(npc.id)) return; const lines = this.narr.npcLines?.(npc); if (!lines || !lines.length) return; npc.react = 6; this.dialogue(lines, { shot: true, onEnd: () => (npc.react = 0) });
   }
   interact() { const p = this.player, c = this.companion; if (this.state !== 'play') return; if (this.hub?.interact()) return;
+    { const j = this.world.jarPos, f = this.narr.flags; if (j && f.visitedD && !f.freed && Math.hypot(p.pos.x - j.x, p.pos.z - j.z) < 7) { this.narr.onJar(); return; } } /* the jar at the end of the chapter beats a chat with whoever stands beside it */
     /* F / Talk goes to whatever is NEAREST: trial stone, arcade booth, a character, or Fen with a quest */
     const dist = (v) => (v ? Math.hypot(p.pos.x - v.x, p.pos.z - v.z) : 1e9); const cands = [];
     if (this.trials.stonePos && dist(this.trials.stonePos) < 3) cands.push([dist(this.trials.stonePos), () => this.trials.interact()]);

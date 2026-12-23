@@ -60,7 +60,7 @@ export class SunMirror {
   /** sunlight reaches the mirror when no cloud shades the column between mirror and sun */
   checkSun(sunDir) {
     this.shaded = null; const o = this.pos.clone().add(new THREE.Vector3(0, 2.35, 0));
-    for (const c of this.weather.clouds) { const v = new THREE.Vector3().subVectors(c.pos, o), along = v.dot(sunDir); if (along < 0) continue; const perp = v.sub(sunDir.clone().multiplyScalar(along)).length(); if (perp < c.footprint * 0.95 + 1.0) { this.shaded = c; break; } }
+    for (const c of this.weather.clouds) { if (c.personal && !c.held) continue; /* Fen's own little cloud trails Juno everywhere: it must never steal the light she is aiming */ const v = new THREE.Vector3().subVectors(c.pos, o), along = v.dot(sunDir); if (along < 0) continue; const perp = v.sub(sunDir.clone().multiplyScalar(along)).length(); if (perp < c.footprint * 0.95 + 1.0) { this.shaded = c; break; } }
     return !this.shaded;
   }
   update(dt, t, sunDir, active = true) {

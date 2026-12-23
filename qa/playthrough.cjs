@@ -100,7 +100,7 @@ const { sleep, launch, check, results, shot } = require('./lib.cjs');
   await until(() => __game.narr.flags.visitedD, 4000); await flush(); check('reached Jar Summit', (await S()).f.visitedD);
   await shot(page, OUT + 'play-06-summit.png');
   // ---- 8. finale
-  await walkTo(22.5, -62, 1.0); await press('KeyF'); await sleep(600);
+  await walkTo(22.5, -62, 1.0); await ev(() => { const p = __game.player.pos; __game.companion.pos.set(p.x + 1, p.y, p.z + 1); }); /* Fen at Juno's elbow must not hijack the finale */ await press('KeyF'); await sleep(600);
   check('finale started with F', await ev(() => __game.narr.flags.freed || !!__game.narr.finale));
   await until(() => document.querySelector('#end') && !document.querySelector('#end').classList.contains('hidden'), 90000, 200);
   check('end card shown after finale dialogue', await ev(() => !document.querySelector('#end').classList.contains('hidden')), await ev(() => document.getElementById('endStats').textContent));
