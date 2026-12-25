@@ -67,7 +67,11 @@ export class Trials {
   }
   start() {
     const g = this.game, n = g.chapterNo, T = TRIALS[n], r = rng((Date.now() & 0xffff) + n), targets = []; const c = this.stonePos;
-    for (const [type, cnt] of Object.entries(T.targets)) for (let k = 0; k < cnt; k++) { let pos = null; for (let tries = 0; tries < 80 && !pos; tries++) { const a = r() * TAU, d = 7 + r() * 14, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d, gr = g.terrain.groundAt(x, z, c.y + 8, 30); if (!gr || Math.abs(gr.y - c.y) > 6) continue; if (g.terrain.colliders.some((cc) => cc.enabled !== false && Math.hypot(cc.x - x, cc.z - z) < cc.r + 1.2)) continue; if (targets.some((t) => t.pos.distanceTo(new THREE.Vector3(x, gr.y + 0.9, z)) < 4)) continue; pos = new THREE.Vector3(x, gr.y, z); } if (pos) targets.push(new Target(g.scene, type, pos)); }
+    // fair placement: firm level ground all round, and an unbroken walk from the stone (never across a gap, on a bridge or at the brink)
+    const top = (x, z) => g.terrain.topAt(x, z), fair = (x, y, z, strict) => {
+      for (let k = 0; k < 8; k++) if (!(Math.abs(top(x + Math.cos(k * 0.785) * 3, z + Math.sin(k * 0.785) * 3) - y) < (strict ? 1.3 : 2.4))) return false;
+      const L = Math.hypot(x - c.x, z - c.z); let h = y; for (let q = 1; q < L; q += 1) { const hh = top(x + ((c.x - x) * q) / L, z + ((c.z - z) * q) / L); if (!(Math.abs(hh - h) < (strict ? 1.1 : 2.2))) return false; h = hh; } return true; };
+    for (const [type, cnt] of Object.entries(T.targets)) for (let k = 0; k < cnt; k++) { let pos = null; for (let tries = 0; tries < 700 && !pos; tries++) { const a = r() * TAU, d = (tries < 200 ? 7 : 5) + r() * 14, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d, gr = g.terrain.groundAt(x, z, c.y + 8, 30); if (!gr || Math.abs(gr.y - c.y) > 6) continue; if (tries < 600 && !fair(x, gr.y, z, tries < 400)) continue; if (g.terrain.colliders.some((cc) => cc.enabled !== false && Math.hypot(cc.x - x, cc.z - z) < cc.r + 1.2)) continue; if (targets.some((t) => t.pos.distanceTo(new THREE.Vector3(x, gr.y + 0.9, z)) < 4)) continue; pos = new THREE.Vector3(x, gr.y, z); } if (pos) targets.push(new Target(g.scene, type, pos)); }
     for (const t of targets) { t.reg = { pos: t.pos, radius: 1.0, weather: (dt, w) => t.weather(dt, w) }; g.weather.register(t.reg); }
     this.active = { n, targets, t: 0, count: 3 }; g.audio.sfx('tool'); this.showHud(true);
   }
