@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { G } from './Mat.js';
 import { rng } from '../core/Utils.js';
+import { lite } from './Soft.js';
 
 const NOISE = `
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
-float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*vn(p); p=p*2.03+7.1; a*=.5; } return s; }
+float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<${lite ? 3 : 5};i++){ s+=a*vn(p); p=p*2.03+7.1; a*=.5; } return s; }
 `;
 /** Sky dome, glowing sun, cloud sea and parallax cloud banks. */
 export class Sky {
@@ -21,9 +22,9 @@ export class Sky {
       fragmentShader: `uniform float uRestore,uTime; uniform vec3 uSun; uniform vec4 uTint; varying vec3 vD; ${NOISE}
       void main(){
         vec3 d=normalize(vD); float h=d.y; float r=uRestore;
-        vec3 zen=mix(vec3(.23,.27,.45),vec3(.16,.42,.86),r);
-        vec3 mid=mix(vec3(.47,.50,.68),vec3(.46,.68,.95),r);
-        vec3 hor=mix(vec3(.80,.72,.80),vec3(1.,.80,.60),r);
+        vec3 zen=mix(vec3(.17,.12,.40),vec3(.16,.42,.86),r);
+        vec3 mid=mix(vec3(.50,.32,.62),vec3(.46,.68,.95),r);
+        vec3 hor=mix(vec3(.98,.60,.52),vec3(1.,.80,.60),r);
         vec3 col=mix(hor,mid,smoothstep(0.,.18,h)); col=mix(col,zen,smoothstep(.12,.9,h));
         col=mix(col,hor*.9,smoothstep(0.,-.35,h));
         float sd=max(dot(d,uSun),0.);
@@ -47,11 +48,11 @@ export class Sky {
         vec2 p=vW.xz*.006+vec2(uTime*.004,uTime*.002);
         float n=fbm(p*1.3)*1.0+fbm(p*4.)*.35;
         float dens=smoothstep(.33,.78,n);
-        vec3 sunC=mix(vec3(.90,.88,.97),vec3(1.,.93,.80),uRestore);
-        vec3 shC=mix(vec3(.45,.46,.62),vec3(.55,.55,.78),uRestore);
+        vec3 sunC=mix(vec3(1.,.78,.74),vec3(1.,.93,.80),uRestore);
+        vec3 shC=mix(vec3(.42,.27,.55),vec3(.55,.55,.78),uRestore);
         float lit=clamp(.5+(fbm(p*1.3+uSun.xz*.06)-fbm(p*1.3))*7.,0.,1.);
         vec3 c=mix(shC,sunC,lit*dens+(1.-dens)*.3);
-        vec3 hor=mix(vec3(.80,.72,.80),vec3(1.,.80,.60),uRestore);
+        vec3 hor=mix(vec3(.98,.60,.52),vec3(1.,.80,.60),uRestore);
         float dist=length(vW.xz-cameraPosition.xz);
         c=mix(c,hor,smoothstep(120.,1100.,dist));
         float a=mix(.55,1.,dens)*(1.-smoothstep(900.,1400.,dist));

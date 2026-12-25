@@ -43,14 +43,14 @@ export class Island {
       c.copy(cA).lerp(cB, patch);
       if (this.tint) c.lerp(this.tint, 0.4 * fbm(x * 0.05, z * 0.05, 4, 2));
       c.lerp(dirt, smoothstep(0.9, 1.0, t) * 0.95);
-      c.multiplyScalar(0.88 + 0.2 * vnoise(x * 0.8, z * 0.8, 3));
+      c.multiplyScalar(0.62 + 0.09 * vnoise(x * 0.5, z * 0.5, 3)); { const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; c.lerp(new THREE.Color(l * 1.12, l * 0.96, l * 0.86), 0.2); } // a deep, slightly earthy clay green, never neon
       col.push(c.r, c.g, c.b); uv.push(x * 0.35, z * 0.35);
     }
     for (let i = 0; i < nR; i++) for (let j = 0; j < nS; j++) { const a = i * (nS + 1) + j, b = a + nS + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     tg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     tg.setIndex(idx); weldNormals(tg);
-    const top = new THREE.Mesh(tg, std({ vertexColors: true, map: Tex.grass(), bumpMap: Tex.bump(), bumpScale: 0.25, roughness: 0.8 }));
+    const top = new THREE.Mesh(tg, std({ vertexColors: true, roughness: 0.8 }, { print: 3.8, bump: 0.42 }));
     top.receiveShadow = true; top.castShadow = false; g.add(top); this.top = top;
     // ---- underside (faceted rock)
     const nU = 14, up = [], uc = [], uu = [], ui = [];
@@ -70,7 +70,7 @@ export class Island {
     let ug = new THREE.BufferGeometry(); ug.setAttribute('position', new THREE.Float32BufferAttribute(up, 3));
     ug.setAttribute('color', new THREE.Float32BufferAttribute(uc, 3)); ug.setAttribute('uv', new THREE.Float32BufferAttribute(uu, 2)); ug.setIndex(ui);
     weldNormals(ug);
-    const under = new THREE.Mesh(ug, std({ vertexColors: true, map: Tex.rock(), bumpMap: Tex.bump(), bumpScale: 0.35, roughness: 0.75 }));
+    const under = new THREE.Mesh(ug, std({ vertexColors: true, map: Tex.rock(), roughness: 0.75 }, { print: 4.5, bump: 1.3 }));
     under.castShadow = true; under.receiveShadow = true; g.add(under);
     // hanging crystals + roots under the island
     const cp = new Parts(), rp = new Parts(); const nc = q.mobile ? 5 : 9;

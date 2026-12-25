@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { lite } from './Soft.js';
+import { clayTexture } from './ClayTex.js';
 /** Global shader uniforms shared by every graded material. */
 export const G = {
   uTime: { value: 0 },
@@ -10,8 +11,8 @@ export const G = {
   // claymation look (see Clay.js): uClay = master strength (0 = plain renderer), uClayFP = thumbprint relief on/off (off on mobile),
   // uBoil = stop-motion "boil" amplitude in metres (0 with reduce motion). Uniform-driven so toggling never recompiles a shader.
   uClay: { value: 1 },
-  uClayFP: { value: 1 },
   uBoil: { value: 0.008 },
+  uClayT: { value: clayTexture(lite ? 384 : 512) },
 };
 
 /** Cheap 3D hash + value noise shared by the clay chunks (prefixed so they never collide with three's own helpers). */
@@ -46,75 +47,47 @@ export function boilPatch(sh, k = 1) {
   sh.vertexShader = 'uniform float uTime; uniform float uBoil;\n' + CLAY_NOISE + sh.vertexShader.replace('#include <project_vertex>', boilChunk(k));
 }
 
-/** Fragment side: hand-kneaded unevenness + thumbprint whorls as a height field, turned into a bump on the shading normal. */
+/**
+ * Fragment side, modelled on HollowTide's 2D clay renderer but in 3D light:
+ *  1. the hand-worked surface: slope, tint and cavity from the baked clay texture, projected from three sides (no UVs, no seams)
+ *  2. shape edges: a soft, darker shade of the clay's OWN colour where a round form turns away, instead of a black ink outline
+ *  3. light: a warm wrap across the shadow line, violet (never grey) shadows, a satin bloom and a thin warm rim
+ */
 const CLAY_FRAG_PARS = `
-uniform float uClay, uClayFP; varying vec3 vClayP;
-float clayHeight(vec3 p, float px, out float ridge){
-  // broad kneading lumps + a finer knuckle-and-palm unevenness
-  float h = (clN(p * 2.2) - 0.5) * 0.026;
-  ridge = 0.0;
-  const float SP = 0.019;                               // ridge spacing (m): exaggerated so it reads at game scale
-  if (uClayFP > 0.5 && px < SP * 0.6) {               // skip the whorls entirely once they would be sub-pixel (most distant pixels)
-    // nearest "thumb press" among the 8 closest jittered cells
-    const float S = 0.24; vec3 q = p / S, c0 = floor(q - 0.5); float bd = 9.0, bid = 0.0;
-    for (int z = 0; z < 2; z++) for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) {
-      vec3 c = c0 + vec3(float(x), float(y), float(z)); float id = clH(c + 0.37);
-      vec3 ctr = c + 0.5 + (vec3(clH(c + 11.1), clH(c + 23.7), id) - 0.5) * 0.5;
-      float d = length(q - ctr); if (d < bd) { bd = d; bid = id; }
-    }
-    float m = smoothstep(0.55, 0.15, bd) * step(0.72, bid) * smoothstep(0.3, 0.62, clN(p * 5.0 + 60.0)); // a few partial prints, never a pattern of stamped rings
-    float rM = bd * S + (clN(p * 36.0) - 0.5) * 0.007;   // ring radius (m), warped so the whorl is hand-made, not machined
-    float aa = 1.0 - smoothstep(SP * 0.22, SP * 0.6, px); // fade the ridges out before they alias
-    ridge = (0.5 + 0.5 * cos(rM * 6.2832 / SP + bid * 40.0)) * m * aa;
-    h += ridge * 0.0007 - m * m * 0.008 * (1.0 - smoothstep(SP * 0.3, SP * 0.6, px)); // ridges + the thumb's shallow dent (faded, so the cut-off is seamless)
-  }
-  return h;
-}
-vec3 clayBump(vec3 sp, vec3 n, vec2 dH, float fd){
-  vec3 sx = dFdx(sp), sy = dFdy(sp), r1 = cross(sy, n), r2 = cross(n, sx);
-  float det = dot(sx, r1) * fd; vec3 g = sign(det) * (dH.x * r1 + dH.y * r2);
-  vec3 b = abs(det) * n - g; float l = dot(b, b); return l > 1e-24 ? b / sqrt(l) : n; // (degenerate derivatives must never become NaN specks)
-}
+uniform float uClay; uniform sampler2D uClayT; uniform mat3 normalMatrix; varying vec3 vClayP; varying vec3 vClayN;
 `;
-/** Phones: one noise lookup instead of five, no thumbprint code at all. Same soft kneading, tint drift and satin finish. */
-const CLAY_NORMAL_LITE = `
+const CLAY_NORMAL = (size, bump) => `
 #include <normal_fragment_maps>
+float clEdge = 0.0, clCav = 1.0; vec3 clView = normalize(vViewPosition);
 if (uClay > 0.0) {
-  float clB = clN(vClayP * 2.2) - 0.5, clHt = clB * 0.026 * (1.0 - smoothstep(12.0, 30.0, vViewPosition.z));
-  normal = clayBump(-vViewPosition, normal, vec2(dFdx(clHt), dFdy(clHt)), faceDirection);
-  diffuseColor.rgb *= 1.0 + clB * 0.07;
-  roughnessFactor = mix(roughnessFactor, 0.5, 0.4);
+  vec3 clA = abs(normalize(vClayN)); clA *= clA; clA *= clA; clA /= clA.x + clA.y + clA.z;
+  vec3 clQ = vClayP / ${size.toFixed(2)};
+  vec4 clX = texture2D(uClayT, clQ.zy), clY = texture2D(uClayT, clQ.xz + 0.37), clZ = texture2D(uClayT, clQ.xy + 0.71);
+  vec3 clS = vec3(0.0, clX.y - 0.5, clX.x - 0.5) * clA.x + vec3(clY.x - 0.5, 0.0, clY.y - 0.5) * clA.y + vec3(clZ.x - 0.5, clZ.y - 0.5, 0.0) * clA.z;
+  float clTint = dot(vec3(clX.b, clY.b, clZ.b), clA) - 0.5; clCav = dot(vec3(clX.a, clY.a, clZ.a), clA);
+  // where the form curves away fast (true silhouettes, not flat ground seen at a slant), let the colour deepen toward its own shadow
+  float clTurn = smoothstep(0.012, 0.07, length(fwidth(normal)));
+  normal = normalize(normal + normalMatrix * clS * ${bump.toFixed(2)} * uClay);
+  float clNv = clamp(dot(normal, clView), 0.0, 1.0);
+  clEdge = (1.0 - smoothstep(0.12, 0.5, clNv)) * clTurn * uClay;
+  diffuseColor.rgb *= 1.0 + uClay * (clTint * 0.75 - (1.0 - clCav) * 0.35) * ${Math.min(1, bump).toFixed(2)};
+  float clL = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = max(mix(vec3(clL), diffuseColor.rgb, 1.0 + 0.22 * uClay), 0.0); // plasticine pigments are rich
+  roughnessFactor = mix(roughnessFactor, 0.52, 0.5 * uClay * (1.0 - metalnessFactor));
 }
 `;
-const CLAY_NORMAL = lite ? CLAY_NORMAL_LITE : `
-#include <normal_fragment_maps>
-float clRidge = 0.0;
-float clDist = length(vViewPosition);
-if (uClay > 0.0 && clDist < 90.0) {
-  float clPx = max(length(dFdx(vClayP)), length(dFdy(vClayP)));
-  float clHt = clayHeight(vClayP, clPx, clRidge) * uClay * (1.0 - smoothstep(30.0, 90.0, clDist));
-  normal = clayBump(-vViewPosition, normal, vec2(dFdx(clHt), dFdy(clHt)), faceDirection);
-  // albedo: uneven kneading blotches, darker grooves in the print, and tiny dust crumbs (all fade out with pixel size)
-  float clB = clN(vClayP * 3.2 + 3.0);
-  diffuseColor.rgb *= 1.0 + uClay * ((clB - 0.5) * 0.07 - clRidge * 0.03);
-  // plasticine is satin: pull every surface toward a soft sheen, with only a whisper of variation
-  roughnessFactor = clamp(mix(roughnessFactor, 0.5, 0.4 * uClay) * (0.96 + 0.08 * clN(vClayP * 5.0)) + clRidge * 0.05 * uClay, 0.08, 1.0);
-}
-`;
-/** Warm sub-surface wrap on the key light's terminator + tiny wet specular glints (the "fresh plasticine" sparkle). */
 const CLAY_LIGHT = `
 #if NUM_DIR_LIGHTS > 0
 if (uClay > 0.0) {
-  vec3 clL = directionalLights[0].direction, clC = directionalLights[0].color;
-  float clNl = dot(normal, clL);
-  float clWr = max(0.0, (clNl + 0.55) / 1.55); clWr *= clWr;
-  outgoingLight += diffuseColor.rgb * clC * max(0.0, clWr - max(clNl, 0.0)) * vec3(0.32, 0.13, 0.07) * uClay;
-  float clNh = max(dot(normal, normalize(clL + normalize(vViewPosition))), 0.0);
-  outgoingLight += clC * pow(clNh, 90.0) * step(0.0, clNl) * 0.05 * uClay * (1.0 - metalnessFactor); // one small smooth highlight (no scattered sparkles)
-  // soft waxy sheen (broad, low) + light glowing through the thin edges of the clay (warm fresnel)
-  outgoingLight += clC * diffuseColor.rgb * pow(clNh, 14.0) * 0.18 * uClay * (1.0 - metalnessFactor);
-  float clFr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
-  outgoingLight += diffuseColor.rgb * clFr * vec3(0.22, 0.12, 0.08) * uClay;
+  vec3 clLd = directionalLights[0].direction, clLc = directionalLights[0].color; float clNl = dot(normal, clLd), clDi = 1.0 - metalnessFactor;
+  float clWr = max(0.0, (clNl + 0.5) / 1.5); clWr *= clWr;
+  outgoingLight += diffuseColor.rgb * clLc * max(0.0, clWr - max(clNl, 0.0)) * vec3(0.30, 0.13, 0.12);          // light bleeding through the clay
+  float clNh = max(dot(normal, normalize(clLd + clView)), 0.0);
+  outgoingLight += clLc * (diffuseColor.rgb * 0.16 + 0.012) * pow(clNh, 12.0) * clDi;                             // broad satin bloom
+  float clSh = 1.0 - smoothstep(0.02, 0.32, dot(outgoingLight, vec3(0.299, 0.587, 0.114)));
+  outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.92, 0.80, 1.22) + vec3(0.010, 0.003, 0.026), clSh * 0.65); // violet shadows
+  outgoingLight *= mix(vec3(1.0), vec3(0.40, 0.29, 0.44), clEdge * 0.85);                                        // soft own-colour outline
+  float clRim = smoothstep(0.30, 0.46, 1.0 - clamp(dot(normal, clView), 0.0, 1.0)) * (1.0 - smoothstep(0.50, 0.70, 1.0 - clamp(dot(normal, clView), 0.0, 1.0)));
+  outgoingLight += diffuseColor.rgb * vec3(1.0, 0.86, 0.62) * clRim * max(clNl * 0.6 + 0.4, 0.0) * 0.16 * clDi;     // thin lit lip just inside it
 }
 #endif
 `;
@@ -123,12 +96,12 @@ if (uClay > 0.0) {
  * Patch a MeshStandardMaterial with world grading (desaturation until weather is restored), optional wind sway, rim light and
  * the claymation layer: fingerprint/kneaded micro-relief, warm wrap light, wet glints and the 12 fps boil (boil: 0 disables it).
  */
-export function grade(mat, { sway = 0, amp = 0.4, rim = 0, boil = 1 } = {}) {
+export function grade(mat, { sway = 0, amp = 0.4, rim = 0, boil = 1, print = 1.5, bump = 1.0 } = {}) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = G.uTime; sh.uniforms.uSat = G.uSat; sh.uniforms.uGust = G.uGust; sh.uniforms.uGustV = G.uGustV;
-    sh.uniforms.uClay = G.uClay; sh.uniforms.uClayFP = G.uClayFP; sh.uniforms.uBoil = G.uBoil;
-    sh.fragmentShader = 'uniform float uSat;\n' + CLAY_NOISE + CLAY_FRAG_PARS + sh.fragmentShader
-      .replace('#include <normal_fragment_maps>', CLAY_NORMAL)
+    sh.uniforms.uClay = G.uClay; sh.uniforms.uClayT = G.uClayT; sh.uniforms.uBoil = G.uBoil;
+    sh.fragmentShader = 'uniform float uSat;\n' + CLAY_FRAG_PARS + sh.fragmentShader
+      .replace('#include <normal_fragment_maps>', CLAY_NORMAL(print, bump))
       .replace('#include <opaque_fragment>',
       `${CLAY_LIGHT}
        float lumG = dot(outgoingLight, vec3(0.299,0.587,0.114));
@@ -139,10 +112,11 @@ export function grade(mat, { sway = 0, amp = 0.4, rim = 0, boil = 1 } = {}) {
       `#include <begin_vertex>
       {
         #ifdef USE_INSTANCING
-          vClayP = transformed * length((modelMatrix * instanceMatrix)[0].xyz);
+          vClayP = transformed * length((modelMatrix * instanceMatrix)[0].xyz) + instanceMatrix[3].xyz * 0.37;
         #else
           vClayP = transformed * length(modelMatrix[0].xyz);
         #endif
+        vClayN = objectNormal;
       }`);
     if (sway > 0) {
       vs = vs.replace('#include <begin_vertex>',
@@ -163,9 +137,9 @@ export function grade(mat, { sway = 0, amp = 0.4, rim = 0, boil = 1 } = {}) {
         }`);
     }
     if (boil > 0 && !lite) vs = vs.replace('#include <project_vertex>', boilChunk(boil));
-    sh.vertexShader = 'uniform float uTime; uniform vec4 uGust; uniform vec3 uGustV; uniform float uBoil; varying vec3 vClayP;\n' + CLAY_NOISE + vs;
+    sh.vertexShader = 'uniform float uTime; uniform vec4 uGust; uniform vec3 uGustV; uniform float uBoil; varying vec3 vClayP; varying vec3 vClayN;\n' + CLAY_NOISE + vs;
   };
-  mat.customProgramCacheKey = () => 'clay1_' + sway + '_' + amp + '_' + rim + '_' + boil;
+  mat.customProgramCacheKey = () => 'clay2_' + [sway, amp, rim, boil, print, bump].join('_');
   return mat;
 }
 export function std(opts = {}, gopts) {

@@ -19,7 +19,7 @@ import { Progress } from './Progress.js';
 import { Settings } from './Settings.js';
 import { Combos } from './Combos.js';
 import { Post } from '../gfx/Post.js';
-import { Lite } from '../gfx/Lite.js';
+import { Lite, liteShadows } from '../gfx/Lite.js';
 import { applyClay, clayMood } from '../gfx/Clay.js';
 import { Trials, TRIALS } from './Trials.js';
 import { Quests } from '../quests/Quests.js';
@@ -35,11 +35,11 @@ import { Hub } from '../hub/Hub.js';
 
 export class Game {
   constructor(canvas) {
-    this.canvas = canvas; this.state = 'loading'; this.t = 0; this.cinematic = false; this.shotT = 0; this.restore = 0; this.restoreT = 0; this.fenHappy = false; this.chapterNo = 1; this.palette = { fogA: 0xb9b0c4, fogB: 0xf2d6bc, tint: 0x888888, tintAmt: 0, density: [0.0078, 0.0058] };
+    this.canvas = canvas; this.state = 'loading'; this.t = 0; this.cinematic = false; this.shotT = 0; this.restore = 0; this.restoreT = 0; this.fenHappy = false; this.chapterNo = 1; this.palette = { fogA: 0xb488a8, fogB: 0xf2d6bc, tint: 0x888888, tintAmt: 0, density: [0.0078, 0.0058] };
     const mobile = isTouch() || Math.min(innerWidth, innerHeight) < 520; this.quality = { mobile, dpr: Math.min(devicePixelRatio || 1, mobile ? 1.5 : 2), shadow: mobile ? 1024 : 2048 }; this.dpr = this.quality.dpr;
     const qs = new URLSearchParams(location.search); this.noRender = qs.has('norender');
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance', preserveDrawingBuffer: this.noRender });
-    r.setPixelRatio(this.dpr); r.setSize(innerWidth, innerHeight, false); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: this.noRender });
+    r.setPixelRatio(this.dpr); r.setSize(innerWidth, innerHeight, false); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; if (mobile) liteShadows(r);
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.3, 2500); this.camera.position.set(0, 6, 22);
     this.sunDir = new THREE.Vector3(0.38, 0.5, -0.62).normalize();
     this.scene.fog = new THREE.FogExp2(0xb9b0c4, 0.0075);
@@ -77,7 +77,7 @@ export class Game {
       this.disposeWorld(); this.chapterNo = n; Progress.setChapter(n);
       const before = new Set(this.scene.children); this.world = new C.World(this); this.worldObjs = this.scene.children.filter((c) => !before.has(c));
       this.setRestore(C.restore ?? 0, true); this.narr = new C.Narr(this); this.narr.restore?.(); this.narr.init(); if (n === 1) this.narr.flags.intro = true;
-      this.palette = { fogA: 0xb9b0c4, fogB: 0xf2d6bc, tint: 0x888888, tintAmt: 0, density: [0.0078, 0.0058], ...C.palette };
+      this.palette = { fogA: 0xb488a8, fogB: 0xf2d6bc, tint: 0x888888, tintAmt: 0, density: [0.0078, 0.0058], ...C.palette };
       if (n !== 1) this.setRestore(C.restore ?? 0.35, true); this.weather.ambient = C.ambient || null; this.audio.setChapter?.(n);
       const sp = this.world.spawn || [3, 8]; const y = this.terrain.groundAt(sp[0], sp[1], 500)?.y ?? 0; this.player.pos.set(sp[0], y, sp[1]); this.player.vel.set(0, 0, 0); this.player.safe.copy(this.player.pos); this.player.locked = false; this.companion.pos.set(sp[0] + 2, y, sp[1] + 2); this.companion.vel.set(0, 0, 0);
       this.world.fenCloud && (this.world.fenCloud.owner = this.companion); this.trials.setup(); this.quests.setup(); this.extras.setup(); this.arcade.setup();
@@ -95,10 +95,10 @@ export class Game {
   spawnFor(i) { const w = this.world; const pts = { home: [3, 8], meadow: [-26, -13], rise: [-19, -48], summit: [20, -61] }[i.id] || [3, 8]; const y = i.heightAt(pts[0], pts[1]); return new THREE.Vector3(pts[0], y, pts[1]); }
   setRestore(v, instant) { this.restoreT = v; if (instant) { this.restore = v; this.applyMood(); } }
   applyMood() {
-    const r = this.restore, c = new THREE.Color(); G.uSat.value = lerp(0.58, 1.08, r); this.sky.restore.value = r;
-    this.sun.intensity = lerp(1.5, 3.4, r); this.sun.color.set(0xe8e4ff).lerp(c.set(0xffdfae), r); this.hemi.intensity = lerp(1.15, 0.95, r); this.hemi.color.set(0xb8c4ff).lerp(c.set(0x9fc8ff), r); this.hemi.groundColor.set(0x9a8a78).lerp(c.set(0xb08a68), r);
+    const r = this.restore, c = new THREE.Color(); G.uSat.value = lerp(0.84, 1.1, r); this.sky.restore.value = r;
+    this.sun.intensity = lerp(2.3, 3.4, r); this.sun.color.set(0xffc49a).lerp(c.set(0xffdfae), r); this.hemi.intensity = lerp(1.15, 0.95, r); this.hemi.color.set(0xa08cf0).lerp(c.set(0x9fc8ff), r); this.hemi.groundColor.set(0xb87a68).lerp(c.set(0xb08a68), r);
     const P = this.palette; this.scene.fog.color.set(P.fogA).lerp(c.set(P.fogB), r); this.scene.fog.density = lerp(P.density[0], P.density[1], r); this.sky.tint.value.set(new THREE.Color(P.tint).r, new THREE.Color(P.tint).g, new THREE.Color(P.tint).b, P.tintAmt); this.fill.intensity = lerp(0.55, 0.35, r); this.renderer.toneMappingExposure = lerp(1.0, 1.05, r); this.scene.environmentIntensity = lerp(0.3, 0.5, r);
-    clayMood(this); this.hemiBase = this.hemi.intensity;
+    clayMood(this); if (this.quality.mobile) { this.hemi.intensity += lerp(1.25, 1.3, r); this.hemi.color.lerp(c.set(0xffeedd), 0.45); this.hemi.groundColor.lerp(c.set(0xd8a890), 0.3); } /* stands in for the reflection map phones skip */ this.hemiBase = this.hemi.intensity;
   }
   shot(s, dur = 4) { this.rig.setShot(s); this.shotT = s ? dur : 0; }
   shake(a) { if (!Settings.data.reduceMotion) this.rig.shake = a; }
@@ -215,7 +215,7 @@ export class Game {
   /** QA helper: force one render (used with ?norender=1 for real-time headless tests) */
   draw() {
     // phones redraw the shadow map every third frame: soft shadows hide it, and it saves a whole extra pass over the world
-    if (this.quality.mobile) { (this.lite ??= new Lite(this.scene, this.camera)).update(this.noRender ? 9 : 1 / 45); const sm = this.renderer.shadowMap; sm.autoUpdate = false; sm.needsUpdate = (this._sh = ((this._sh ?? -1) + 1) % 3) === 0 || !!this.noRender; }
+    if (this.quality.mobile) { if (this.scene.environment) { (this.lite ??= new Lite(this.scene, this.camera)).env = this.scene.environment; this.scene.environment = null; this.lite.scan = 0; } (this.lite ??= new Lite(this.scene, this.camera)).update(this.noRender ? 9 : 1 / 45); const sm = this.renderer.shadowMap; sm.autoUpdate = false; sm.needsUpdate = (this._sh = ((this._sh ?? -1) + 1) % 3) === 0 || !!this.noRender; }
     if (this.post) this.post.render(); else this.renderer.render(this.scene, this.camera); }
   setPost(on) { if (on && !this.post) { this.post = new Post(this.renderer, this.scene, this.camera); this.post.setSize(innerWidth, innerHeight, this.dpr); } else if (!on && this.post) { this.post.dispose(); this.post = null; } }
   renderOnce() { this.draw(); }
@@ -228,6 +228,6 @@ export class Game {
     this.input.endFrame();
     // adaptive resolution
     this._acc = (this._acc || 0) + dtReal; this._n = (this._n || 0) + 1;
-    if (this._acc > 1.2) { const fps = this._n / this._acc; this._acc = 0; this._n = 0; this.fps = fps; const floor = Math.min(1, this.quality.dpr); if (fps < 38 && this.sun.shadow.mapSize.x > 1024) { this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; } else if (fps < (this.quality.mobile ? 50 : 38) && this.dpr > floor) { this._dprHold = performance.now() + 30000; /* found the limit: do not bounce straight back up */ this.dpr = Math.max(floor, this.dpr - 0.25); this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(innerWidth, innerHeight, false); this.post?.setSize(innerWidth, innerHeight, this.dpr); } else if (fps > 58 && this.dpr < this.quality.dpr && performance.now() > (this._dprHold || 0)) { this.dpr = Math.min(this.quality.dpr, this.dpr + 0.1); this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(innerWidth, innerHeight, false); this.post?.setSize(innerWidth, innerHeight, this.dpr); } }
+    if (this._acc > 1.2) { const fps = this._n / this._acc; this._acc = 0; this._n = 0; this.fps = fps; const floor = Math.min(this.quality.mobile ? 1.25 : 1, this.quality.dpr); if (fps < 38 && this.sun.shadow.mapSize.x > 1024) { this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; } else if (fps < (this.quality.mobile ? 50 : 38) && this.dpr > floor) { this._dprHold = performance.now() + 30000; /* found the limit: do not bounce straight back up */ this.dpr = Math.max(floor, this.dpr - 0.25); this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(innerWidth, innerHeight, false); this.post?.setSize(innerWidth, innerHeight, this.dpr); } else if (fps > 58 && this.dpr < this.quality.dpr && performance.now() > (this._dprHold || 0)) { this.dpr = Math.min(this.quality.dpr, this.dpr + 0.1); this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(innerWidth, innerHeight, false); this.post?.setSize(innerWidth, innerHeight, this.dpr); } }
   }
 }
