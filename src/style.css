@@ -148,3 +148,10 @@ body.reduce-motion #opening .op-cap, body.reduce-motion #opening .op-title { tra
 /* phones: blurring the live 3D view behind every panel costs a full extra pass each frame; solid clay panels look the same */
 body.touch *, body.touch .panel { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 body.touch .panel { background:linear-gradient(180deg,rgba(66,54,100,.84),rgba(42,33,68,.84)); }
+
+/* talking: the whole screen advances the story, and the controls that cannot do anything right now step aside */
+#dlgCatch { display:none; } body.talking #dlgCatch { display:block; position:absolute; inset:0; pointer-events:auto !important; touch-action:none; cursor:pointer; }
+body.talking #stick, body.talking #tbtns, body.talking #toolbar, body.talking #askFen, body.talking #toolhint, body.talking #meter { visibility:hidden; pointer-events:none !important; }
+#dlg { z-index:3; } #dNext { font-weight:700; } #dNext span { font-size:14px; opacity:.85; margin-right:2px; } body:not(.touch) #dNext span { font-size:0; } #dText { padding-bottom:20px; }
+#dSkip { position:absolute; right:12px; top:-20px; font:800 14px var(--font); color:#fff; background:#5a4a86; border:1px solid var(--edge); border-radius:99px; padding:9px 16px; cursor:pointer; }
+#ui #tbtns { pointer-events:none; } #ui #tbtns .tb { pointer-events:auto; } /* only the buttons themselves catch touches, never the empty space over the joystick */

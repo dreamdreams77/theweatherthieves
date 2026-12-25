@@ -24,6 +24,7 @@ export class UI {
   constructor(game) {
     this.game = game; this.root = document.getElementById('ui'); this.barks = []; this.toastT = 0; this.hoverEl = null;
     this.root.innerHTML = `
+      <div id="dlgCatch"></div>
       <div id="obj" class="panel"><div class="obj-h">Chapter 1 · The Sunken Sky</div><div id="objText">&nbsp;</div><div id="objSub"></div></div>
       <div id="top-r"><div id="glints" class="pill" title="Sky Glints found"><span class="gem"></span><b id="glintN">0</b>/5</div><button id="mute" class="pill" aria-label="Toggle sound">♪</button><button id="memBtn" class="pill" aria-label="Memories">Memories</button><button id="pauseBtn" class="pill" aria-label="Pause and settings">❚❚</button><button id="helpBtn" class="pill" aria-label="Help">?</button></div>
       <div id="toast" class="toast"></div>
@@ -34,7 +35,7 @@ export class UI {
       <div id="meter"><div class="mt-l" id="mtName">Cloud</div><div class="mt-b"><i id="mtFill"></i></div><div class="mt-s" id="mtStretch"></div></div>
       <div id="toolbar" class="panel">${TOOLS.map((t, i) => `<button class="tool" data-i="${i}" style="--c:${t.color}" aria-label="${t.name} tool"><span class="ic">${svg(t.id)}</span><span class="nm">${t.name}</span><kbd>${t.key}</kbd></button>`).join('')}</div>
       <div id="toolhint"></div>
-      <div id="dlg" class="panel hidden"><div id="dName"></div><div id="dText"></div><div id="dNext">▾</div></div>
+      <div id="dlg" class="panel hidden"><div id="dName"></div><div id="dText"></div><button id="dSkip" type="button">Skip ▸▸</button><div id="dNext"><span>Tap anywhere to continue</span> ▾</div></div>
       <div id="flash"></div>
       <div id="help" class="overlay hidden"><div class="card"><h2>How to play</h2><ul>
         <li><b>Move</b> WASD / arrows · <b>Jump</b> Space · <b>Camera</b> right-drag · <b>Zoom</b> wheel</li>
@@ -83,7 +84,10 @@ export class UI {
     addEventListener('keydown', (e) => { if ((e.code === 'Escape' || e.code === 'KeyP') && game.state !== 'title' && game.state !== 'loading' && this.q('#help').classList.contains('hidden') && this.q('#album').classList.contains('hidden')) { e.preventDefault(); game.pause(!game.paused); } });
     this.q('#memBtn').addEventListener('click', () => { this.refreshMemories(); this.q('#album').classList.remove('hidden'); }); this.q('#albumClose').addEventListener('click', () => this.q('#album').classList.add('hidden'));
     this.dlg = { lines: [], i: 0, typing: false, text: '', pos: 0, onEnd: null, onLine: null, active: false };
-    const adv = () => this.advance(); this.q('#dlg').addEventListener('pointerdown', (e) => { e.stopPropagation(); adv(); });
+    const adv = () => this.advance(); this.q('#dlg').addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.target.id !== 'dSkip') adv(); });
+    // while someone is talking the whole screen is the "next" button (a player should never have to find the box)
+    this.q('#dlgCatch').addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (!game.paused) adv(); });
+    this.q('#dSkip').addEventListener('click', (e) => { e.stopPropagation(); this.skipDialogue(); });
     addEventListener('keydown', (e) => { if ((e.code === 'Enter' || e.code === 'KeyF' || e.code === 'Space') && this.dlg.active && !game.paused) { e.preventDefault(); adv(); const code = e.code; queueMicrotask(() => { game.input.pressed.delete(code); game.input.keys.delete(code); }); } if (e.code === 'Escape') this.q('#help').classList.add('hidden'); if (e.code === 'KeyH' && game.state === 'play' && !game.paused) game.askFen(); });
     this.setTool(0); this.initTouch();
   }
@@ -94,7 +98,7 @@ export class UI {
     const R = 46, move = (e) => { let dx = e.clientX - cx, dy = e.clientY - cy; const m = Math.hypot(dx, dy); if (m > R) { dx *= R / m; dy *= R / m; } knob.style.transform = `translate(${dx}px,${dy}px) scale(.96)`; base.style.setProperty('--tilt-x', (-dy / R * 8).toFixed(1) + 'deg'); base.style.setProperty('--tilt-y', (dx / R * 8).toFixed(1) + 'deg'); input.touchMove.set(dx / R, -dy / R); };
     stick.addEventListener('pointerdown', (e) => { sid = e.pointerId; stick.setPointerCapture(sid); const z = stick.getBoundingClientRect(), half = base.offsetWidth / 2; cx = Math.min(z.right - half, Math.max(z.left + half, e.clientX)); cy = Math.min(z.bottom - half, Math.max(z.top + half, e.clientY)); base.style.left = (cx - z.left) + 'px'; base.style.top = (cy - z.top) + 'px'; stick.classList.add('active'); move(e); });
     stick.addEventListener('pointermove', (e) => { if (e.pointerId === sid) move(e); });
-    const end = (e) => { if (e.pointerId === sid) { sid = null; knob.style.transform = ''; base.style.left = ''; base.style.top = ''; base.style.removeProperty('--tilt-x'); base.style.removeProperty('--tilt-y'); stick.classList.remove('active'); input.touchMove.set(0, 0); } }; stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
+    const home = this.stickHome = () => { sid = null; knob.style.transform = ''; base.style.left = ''; base.style.top = ''; base.style.removeProperty('--tilt-x'); base.style.removeProperty('--tilt-y'); stick.classList.remove('active'); input.touchMove.set(0, 0); }; const end = (e) => { if (e.pointerId === sid) home(); }; stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
     const hold = (el, on, off) => { el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); on(); el.classList.add('on'); }); const o = () => { off?.(); el.classList.remove('on'); }; el.addEventListener('pointerup', o); el.addEventListener('pointercancel', o); };
     hold(this.q('#bUse'), () => { input.useHeld = true; input.tapUse = true; }, () => (input.useHeld = false));
     hold(this.q('#bJump'), () => input.pressedTouch.add('jump'));
@@ -121,14 +125,16 @@ export class UI {
   }
   // ---- dialogue
   play(lines, { onLine, onEnd } = {}) {
-    const d = this.dlg; d.lines = lines; d.i = -1; d.onEnd = onEnd; d.onLine = onLine; d.active = true; this.game.state = 'dialogue'; this.q('#dlg').classList.remove('hidden'); this.q('#toolhint').classList.add('fade'); this.next();
+    const d = this.dlg; d.lines = lines; d.i = -1; d.onEnd = onEnd; d.onLine = onLine; d.active = true; this.game.state = 'dialogue'; document.body.classList.add('talking'); this.stickHome?.(); this.q('#dSkip').style.display = lines.length > 2 ? '' : 'none'; this.q('#dlg').classList.remove('hidden'); this.q('#toolhint').classList.add('fade'); this.next();
   }
   next() {
     const d = this.dlg; d.i++; if (d.i >= d.lines.length) { this.endDialogue(); return; } const l = d.lines[d.i]; d.text = l.text; d.pos = 0; d.typing = true; d.who = l.who;
     const nm = this.q('#dName'); nm.textContent = NAMES[l.who] ?? l.who; nm.style.color = COLORS[l.who] || '#fff'; nm.style.display = NAMES[l.who] === '' ? 'none' : ''; this.q('#dText').textContent = ''; this.q('#dlg').classList.toggle('narr', l.who === 'narrator'); this.q('#dNext').style.opacity = 0; d.onLine?.(l); d._t = 0;
   }
   advance() { const d = this.dlg; if (!d.active) return; if (d.typing) { d.pos = d.text.length; d.typing = false; this.q('#dText').textContent = d.text; this.q('#dNext').style.opacity = 1; this.game.talkEnd?.(); } else this.next(); }
-  endDialogue() { const d = this.dlg; d.active = false; this.q('#dlg').classList.add('hidden'); this.game.state = 'play'; this.game.talkEnd?.(); const cb = d.onEnd; d.onEnd = null; cb?.(); }
+  /** run the remaining lines at once (their camera / mood cues still fire), then finish normally */
+  skipDialogue() { const d = this.dlg, L = d.lines; for (let k = 0; k <= L.length && d.active && d.lines === L; k++) this.next(); }
+  endDialogue() { const d = this.dlg; d.active = false; document.body.classList.remove('talking'); this.q('#dlg').classList.add('hidden'); this.game.state = 'play'; this.game.talkEnd?.(); const cb = d.onEnd; d.onEnd = null; cb?.(); }
   updateDialogue(dt) {
     const d = this.dlg; if (!d.active || !d.typing) return; d._t += dt * 46; const n = Math.min(d.text.length, Math.floor(d._t)); if (n !== d.pos) { if (n % 2 === 0) this.game.audio.blip(d.who); d.pos = n; this.q('#dText').textContent = d.text.slice(0, n); }
     if (d.pos >= d.text.length) { d.typing = false; this.q('#dNext').style.opacity = 1; this.game.talkEnd?.(); }
